@@ -1,6 +1,6 @@
 # Project Playbook — Metodoloji
 
-**Versiyon: v1.0.1** | **Bağımlılıklar:** Yok (kök doküman) | **Son güncelleme:** 2026-07-30
+**Versiyon: v1.2.0** | **Bağımlılıklar:** Yok (kök doküman) | **Son güncelleme:** 2026-12-08
 
 > Bu doküman bir yazılım projesini **fikirden çalışan MVP'ye** taşıyan yöntemin tamamıdır:
 > doküman üretimi, implementasyon, doğrulama, borç kapatma ve kapanış.
@@ -42,9 +42,13 @@ Kurallar beş yere dağılmaz. Her kuralın **tek bir evi** vardır:
 | **L2 — Ürün dokümanları** | `Docs/01`–`Docs/12` | Ne inşa edilecek. Source of truth. |
 | **L3 — Çalışma talimatları** | `.claude/INSTRUCTIONS.md`, `.claude/GUARDRAILS.md`, `.claude/CONTEXT.md` | Ajanın oturum davranışı ve sınırları. |
 | **L4 — Skill'ler** | `.claude/skills/*.md` | Tekrarlanan iş akışlarının adım adım tarifi. |
-| **L5 — Mekanik zorlama** | `scripts/git-hooks/`, `.github/workflows/` | İyi niyete bağlı olmayan, `exit 1` veren katman. |
+| **L5 — Mekanik zorlama** | `scripts/git-hooks/`, `.github/workflows/`; makinede: kullanıcı düzeyi kit bekçileri (`user-kit/`) | İyi niyete bağlı olmayan, `exit 1` (git/CI) ya da `exit 2` (kit bekçisi) veren katman. |
 
 **Kural:** Bir süreç kuralı yalnızca hafızada (memory) yaşıyorsa **kırılgandır**. Evrensel kurallar L1–L5'e terfi eder; hafızada yalnızca **kişisel çalışma tercihleri** kalır (bkz. §G.3).
+
+**Kural ayrıntısı kopyalanmaz, kurala işaret edilir.** Bir doküman başka bir evdeki kuralı anarken — üst doküman alt dokümanın, şablon notu bir talimatın kuralını — ayrıntıyı kendine yazmaz, kuralın evine işaret eder. Kopyalanan ayrıntı iki yerde ayrı ayrı eskir ve denetim bulgularının çoğunu o çatallanma doğurur (bkz. §N.0, Aşama 1, 4. desen).
+
+**İki tür hook, iki ayrı katman.** Proje içindeki oturum hook'ları (`.claude/hooks/`) **hatırlatır, bloklamaz** — L5 sayılmaz, kuralın yerine geçmez (§F.2). Kullanıcı düzeyi kitin bekçileri (`user-kit/`, makineye bir kez `~/.claude`'a kurulur — [`user-kit/README.md`](../user-kit/README.md)) ise ajan harness'ının hook'larıdır ama **engeller**: kurala uymayan araç çağrısını `exit 2` ile durdurur. Bu yüzden L5'in makinedeki koludur. Git hook'ları gibi onlar da **kurulu olmadıkları yerde yoktur** ve bu gözlemlenemez; kurulum adımı [`SETUP.md`](../SETUP.md) §5'tedir. Kit bekçisi de kuralın yerine geçmez: zorladığı her kural L1–L4'te yazılıdır, bekçi yalnız uygulanmasını garanti eder.
 
 ### A.5 Dil (değişmez)
 
@@ -68,6 +72,19 @@ Bu bir valftir ve iki yönü de bağlar:
 - **Sonsuz katılığa karşı:** §K öğrenimleri kurala **terfi ettirir**, §A.2 adım atlamayı **yasaklar** — ikisi de tek yönlü cırcırdır. Bu madde ters yönü meşrulaştırır: birkaç task'lık somut gözlem, bir kuralın maliyetinin faydasını aştığını gösteriyorsa, o kural gate'te gerekçesiyle revize edilebilir.
 
 **Revizyon nerede yapılır:** Faz gate'inin öğrenim terfisi adımında (§K), gerekçesi ve gözlem kanıtıyla birlikte. Oturum ortasında, sürtünme anında değil.
+
+### A.8 Yönetici yardımcı düzeni ve alt ajanlar (opsiyonel)
+
+Uzun bir aşamada ya da fazda yöneticinin işi — sıradaki adımı temiz bağlamlı bir işçiye vermek, PR'ın CI'ını beklemek, kayıtları güncellemek — bir oturumun bağlamını doldurur. Bu düzende işler şöyle bölünür:
+
+- **Ana oturum yalnız aracıdır.** Proje sahibiyle konuşur, soruyu iletir, bekçilerin bildirimini aktarır; işi kendisi yapmaz, merge etmez.
+- **Yönetici ayrı bir alt ajandır (yardımcı).** Adımları işçilere verir, sonucu işçinin dönüş metninden değil dosyadan ve betik sayımından okur; CI yeşilse ajanın açtığı `docs:`/`chore:` PR'larını merge eder. Task PR'ının merge kapısı değişmez: validator'ın PASS'i (§D.9).
+- **Düzen proje sahibinin açık sözüyle açılır ve açıldıktan sonra kalıcıdır.** Her aşama ya da faz açılışında yeniden sorulmaz; kapatmak da proje sahibinin kararıdır. Açıkken adım bitince sıradaki adım sorulmadan başlar.
+- **Durulan yerler azdır.** Proje sahibinden cevap beklenen yalnız çok kritik sorular, gösterilmemiş ⚠ kararların listesi (§C.2) ve metodoloji, `CLAUDE.md`, `SETUP.md` önerileridir; bir de geri alınamaz işlemler. Ayrıntılı işletim kuralları `.claude/INSTRUCTIONS.md` "Onay ekonomisi" bölümünde, yardımcının ve işçilerin talimat şablonları `user-kit/helper/` altındadır.
+- **Proje sahibinin soru beklemediği dönemde yönetici kurala en uygun seçenekle karar verir.** Gerekçeyi kayda yazar ve devam eder; kural dışı yol — bekçiyi atlatmak, doğrulamasız merge, daraltılmış yeniden doğrulama — seçilmez. Yalnız proje sahibinin fiziksel olarak verebileceği girdi (sunucu, hesap, sır, sözleşme, para harcayan işlem) beklenir; o task "sahip girdisi bekliyor" diye işaretlenir (§D.8) ve bağımsız işlerle devam edilir.
+- **Faz içi paralel task.** Bağımlılıklarının hepsi bitmiş (✓) olan task'lar birlikte, her biri ayrı worktree'de başlar. Hazır listeyi yönetici yorumlamaz, betikten alır; kural kullanıcı düzeyi kitin bekçisiyle zorlanır (`user-kit/README.md`). Merge'ler yine tek tek yapılır.
+
+**Alt ajan modeli işe göre seçilir.** Mekanik iş (sayma, listeleme, varlık kontrolü) önce betikle, betik yazılamıyorsa en ucuz modelde; bulgu bulan ve metin yazan iş orta modelde; bulgu doğrulaması ve yönetici güçlü modelde koşar. Maliyet düzeni dört alışkanlıktır: özet ↔ ayrıntı taraması, doğrulanmış bulguların toplu uygulanması, mekanik işin betikle yapılması ve ajana yalnız gereken kapsamın dosyayla verilmesi. Bulgu doğrulaması seviyeye göre gruplanır: yüksek seviyeli bulgu tek tek, orta ve düşük seviyeliler aynı bölümden küçük gruplarla. Etiket–model–efor tablosu kitin ayar dosyasındadır ve bekçi zorlar. *Referans projede maliyet düzeni denemesinin önerileriyle birlikte ayrı bir ölçüm tablosu da önerildi; proje sahibi bu öneriyi reddetti ve tablo bırakıldı. Belirteç tüketimi ajanların kendi bildiriminden değil, kitin merge denetiminin kayıt dosyalarından ölçülür.*
 
 ---
 
@@ -128,6 +145,7 @@ DÖNEM 4 — Uçtan uca doğrulama + kapanış (§L)
 | `DEFERRED_BACKLOG.md` | Ertelenen her işin tek izlenebilir listesi (§H) |
 | `DEBT_CLOSURE_PLAN.md` | MVP borç kapatma iş paketleri (§I) |
 | `BYPASS_LOG.md` | Her disiplin bypass'ının otomatik kaydı (§F.2) |
+| `PLAYBOOK_FEEDBACK.md` | Playbook'a geri gidecek öğrenimlerin tek listesi (§K.1) |
 | `CI_CD_SETUP.md`, `DEPLOY_RUNBOOK.md`, `INTEGRATION_RUNBOOKS/` | Runbook katmanı (§M) |
 | `TASK_REPORTS/`, `CHECKPOINT_REPORTS/`, `AUDIT_REPORTS/`, `CROSS_REVIEW_REPORTS/` | Kanıt arşivi |
 
@@ -158,7 +176,9 @@ Her aşama bir öncekinin çıktısına dayanır. **Sırayı atlamak tutarsızl�
 - **Kararları zincirleme bağlama:** Her karar bir sonrakini şekillendirir. Bağımlılık zincirini takip et.
 - **Edge case'i anında ele al:** Her karardan sonra *"burada ne ters gidebilir?"* sorulur. Bu soruyu proje sahibinden **önce** ajan sorar.
 - **İnkremental kayıt:** Karar alındığı anda `PRODUCT_DISCOVERY_STATUS.md`'ye yazılır. Hiçbir karar kaybolmaz.
-- **Seçenek + öneri + onay:** Ajan seçenekleri artı-eksileriyle sunar, **kendi önerisini belirtir**, ama "ben bunu uyguluyorum" demez — onay ister.
+- **Seçenek + öneri + onay:** Ajan seçenekleri artı-eksileriyle sunar, **kendi önerisini belirtir**, ama "ben bunu uyguluyorum" demez — onay ister. **İstisna — öneriyle kayıt yetkisi:** proje sahibi, kritik olmayan soruların ajanın önerisiyle kaydedilmesine yetki verebilir. Varlık kararları, para ve yasal haklar ve öneriyi önceki bir karardan ayıran sorular yine sorulur ya da ⚠ ile işaretlenerek gösterilir.
+- **Gösterilmeyen karar listesiz kalmaz:** Proje sahibine sorulmadan ya da ⚠ olarak gösterilmeden kaydedilen kararlar adımın ya da aşamanın sonunda **tek listede**, karar başına bir sade cümleyle gösterilir; liste en geç aşamanın arşivinden önce gözden geçirilir. Liste elle genişletilmez: ⚠ işaretli karar satırlarıyla her adımın kapanışında **betikle eşitlenir**. Hangi soruların yine de sorulduğu, işaretlerin biçimi ve proje sahibinin açabildiği modlar `.claude/INSTRUCTIONS.md` "Genel yaklaşım" bölümündedir.
+- **Devrin adı yazılır:** Sonraki dokümana bırakılan iş (etki atfı, park satırı) çıplak doküman numarasıyla değil, **neyin devredildiğini adıyla** yazılır; kaynak karar değişince devir satırı da aynı PR'da güncellenir. Devralan aşama devrin varlığını değil kapanışını arar. Satır biçimi ve tarama adımları `.claude/checklists/document-stage.md`'dedir.
 - **Cevapsız soru bırakma:** Proje sahibine sorulan soru cevaplanmadan başka konuya geçilmez.
 
 ### C.3 Traceability Matrix kuralı
@@ -168,6 +188,14 @@ Bir aşamanın çıktısı önceki aşamaların girdilerinden türetiliyorsa, **
 - **İleri izlenebilirlik:** Her kaynak madde (gereksinim, akış adımı) → hangi çıktıya eşlendi? Eşlenmeyen madde = **boşluk (GAP)**.
 - **Geri izlenebilirlik:** Her çıktı → hangi kaynaktan besleniyor? Kaynağı olmayan çıktı = **gerekçesiz ekleme**.
 - Tespit edilen GAP'ler proje sahibine sunulur, karar alınır, **ardından** çıktı üretilir.
+
+**Matris nasıl işletilir:**
+
+- **Birim betikle çıkarılır.** Matrisin kaynak birimi (gereksinim, akış adımı, kural) kaynak dokümanların envanterinden betikle çıkarılır ve kapsaması betikle denetlenir; tek bir satır kalıbı yetmez — kalıp dışı içerik (durumlar, geçişler, kaynağın kendi tamlık kuralı) ayrıca sayılır. Geri besleme kümeyi değiştirirse kapsama betikleri yeniden koşar.
+- **Kaynak tam okunur.** Hücre başına kesilerek okunan kaynak eşlemeyi kaydırır; GAP adayı kaynak tam okunmadan yazılmaz. Çok oturumlu matriste birim haritası baştan sabitlenir.
+- **Matris çıktıdan önce kurulur, çıktı yazıldıktan sonra ona karşı yeniden okunur.** Matris yazım boyunca doğrulanan bir kayıttır; ayrıntı geldikçe hizalanmayan hücre en büyük metin farkı kaynağı olur (bkz. §N.0, Aşama 3 ve 5).
+
+Ayrıntılı adımlar `.claude/checklists/document-stage.md`'nin izlenebilirlik bölümündedir.
 
 > **Vaka:** Bir projede ekran envanteri yazılmadan önce kurulan matris 7 boşluk yakaladı — hiçbiri o ana kadar hiçbir dokümanda adreslenmemiş ama arayüzde cevap gerektiren sorulardı (sözleşme kabul adımı, davet linki karşılama sayfası, bildirim kanal tercihleri). Aynı yöntem veri modelinde 7, API tasarımında 8 boşluk daha yakaladı. Matris **çıktıdan sonra** kurulsaydı bunlar geriye dönük düzeltme olarak çıkacaktı.
 
@@ -196,6 +224,8 @@ yazım → /audit (envanter bazlı sistematik denetim)
 
 - **Audit** ve **deep-review** aynı ajanın iç denetimidir; **cross-review** farklı bir modele okutmaktır. Üçü birbirinin yerine geçmez.
 - Cross-review'da **rubber stamp yasaktır**: %100 kabul şüphelidir. Her bulgu için KABUL / RET / KISMİ kararı ve RET için somut gerekçe zorunludur.
+- **Ciddiyet ölçüsü ve çıkış koşulu yazılıdır.** Ölçüsüz talimat yakınsamaz: ikinci model her turda yeni bir kenar durum bulur. Talimat ciddiyet ölçüsüyle sınırlanır — mevzuata aykırılık, para ya da hak kaybı, çıkışı olmayan akış, iç çelişki; TEMİZ o zaman bu ölçüdedir. Tekrar eden RET turun sonucunu belirlemez; kabul edilenler düşük şiddetli metin farklarına inince döngü kapanır ve kalan sınıf checkpoint'e devredilir. Ölçünün ilk turdan uygulandığı dokümanlar `cross-review` skill'inde adıyla sayılır; listede olmayan bir dokümanda yönetici ölçüyü kendisi açmaz, ilk turdan önce proje sahibine sorar. Ölçü, tur sayısı ve koşum biçimi gibi süreç kararları ⚠ listesinde (§C.2) "süreç" başlığıyla gösterilir.
+- **İkinci model kuralı:** Sıra sabittir — asıl model; yedek model yalnız sağlık çağrısını geçerse. Model her çağrıda açıkça verilir (otomatik seçim yok). Tur bölünmez: kullanım sınırı turun ortasında dolarsa tur öteki modelle baştan koşar, kısmi çıktı kullanılmaz. Ana ajanın model ailesi ikinci model olamaz — bağımsızlık başka bir aileden gelir. Yöntemler [`SETUP.md`](../SETUP.md) §7'nin kayıt tablosunda, koşum ayrıntısı `cross-review` skill'indedir.
 - **Etki yansıtma atlanamaz:** İkinci AI her dokümanı izole okur, cross-document uyumsuzlukları yakalamaz. TEMİZ sonrası downstream/upstream tarama yapılır.
 
 > **Vaka:** Bir kodlama kılavuzu 7 tur cross-review sonunda 21 düzeltme aldı (3 kritik). Aynı süreçte eklenen 3 yeni alan, veri modeli dokümanında tanımlı değildi — bunu ne audit ne cross-review, **checkpoint** yakaladı. Kalite döngüsünün tamamı gerekli.
@@ -213,6 +243,8 @@ Ajan gereksiz bilgiyle boğulmaz; görevine göre yalnız ihtiyacı olanı alır
 | Görev planı | 11 | Task atama ve takipte |
 | Doğrulama | 12 | Cross-check görevlerinde |
 
+**Büyük doküman:** Katmandaki bir doküman büyük dosya sınırını (100 KB) aştığında — tipik olarak Kodlama Kılavuzu (`09`), Implementation Planı (`11`) ve Doğrulama Protokolü (`12`) — "her görevde" dokümanın bütününün verilmesi anlamına gelmez. Bu dokümanların başlık notu bir okuma tablosu taşır: her görevde okunan çekirdek bölümler ve göreve göre okunan konu bölümleri; hangi bölümlerin okunacağı Implementation Planı'nın task satırında yazılır. Büyük dosyanın bütün okunmaması kuralı `.claude/INSTRUCTIONS.md`'dedir ve kullanıcı düzeyi kitin bekçisiyle zorlanır.
+
 **Kaynak-güdümlü ek:** Bir kontrol maddesinin kaynak sütununda referans verilen doküman katman setinde yoksa **yine de eklenir** — ajanın kaynağı okumadan değerlendirmesi engellenir.
 
 ### C.7 Aşama işletim checklist'i
@@ -220,6 +252,8 @@ Ajan gereksiz bilgiyle boğulmaz; görevine göre yalnız ihtiyacı olanı alır
 Doküman üretim aşamalarının adım adım işletimi: [`.claude/checklists/document-stage.md`](../.claude/checklists/document-stage.md).
 
 > Bu bilinçli olarak bir skill değil, checklist'tir. Doküman üretimi projeden projeye en çok değişen dönemdir; skill'e dönüştürme, checklist bir kez gerçek bir projede işletildikten **sonra** yapılır.
+
+**Referans projede bu cümlenin sınanması — öneri ve karar.** Cümle iki okumaya açıktır: "bir kez işletildikten sonra" bir aşamanın mı, bütün doküman döneminin mi kapanışıdır? Referans projede somut bir ölçüt önerildi: checklist (1) izlenebilirlik matrisi zorunlu bir aşamada da işletilmiş olmalı ve (2) bir aşama kapanışında yapısal değişiklik (yeni adım ya da madde) almamış olmalı. İki koşul birkaç aşama üst üste karşılandı ve dönüşüm proje sahibine her seferinde soruldu. **Karar: uygulanmadı.** Proje sahibi checklist'in liste olarak kalmasını seçti; ölçütün bu cümleye yazılması önerisine de onay vermedi — ölçüt referans projede yalnız checklist'in başlık notunda tutuldu, metodolojinin kuralı olmadı. Dönüşüm proje sahibinin açacağı bir karardır; her aşama sonunda yeniden sorulmaz.
 
 ---
 
@@ -234,7 +268,8 @@ Implementation döneminde ajan **senior software engineer** gibi davranır: kod 
 - Her task **ayrı bir chat**'te yapılır (`/task TXX`).
 - Her task tamamlandığında **ayrı bir doğrulama chat'i** açılır (`/validate TXX`) — yapan ≠ denetleyen.
 - **Doğrulama asla yapım chat'inde yapılmaz.** Aynı chat'te doğrulama anchoring yaratır, bağımsızlığı bozar.
-- Task sırası plana sadık kalır. Atlama yapılmaz.
+- Yönetici yardımcı düzeni açıkken (§A.8) "ayrı chat" şartı **izole alt ajanla** karşılanır: yapımı yardımcının açtığı temiz bağlamlı yapım işçisi, doğrulamayı yardımcının açtığı izole doğrulama ajanı yapar; yapım işçisi doğrulama başlatmaz, merge etmez.
+- Task sırası plana sadık kalır. Atlama yapılmaz. Bağımlılıkları bitmiş task'ların birlikte başlaması atlama değildir (faz içi paralel task, §A.8).
 
 Her task başlamadan önce üç şey net olmalı:
 1. Etkilenen modüller / dosyalar
@@ -288,7 +323,7 @@ Task commit'leri `TXX: ...` ile başlar; task'a ait olmayan işler `chore:`/`doc
   Adım  7  Branch aç
   Adım 8-12 Kod + test + build + mini güvenlik + self-check
   Adım 13-16 Commit/push + rapor taslağı + status ⏳ + push
-  Bitiş Kapısı (8 madde) .................... hepsi ✓ olmadan bitmez
+  Bitiş Kapısı (9 madde) .................... hepsi ✓ olmadan bitmez
         │
         ▼
 /validate TXX  (AYRI chat)
@@ -308,7 +343,7 @@ Task commit'leri `TXX: ...` ile başlar; task'a ait olmayan işler `chore:`/`doc
 | Katman | Ne zaman | İçerik |
 |---|---|---|
 | **1 — Task doğrulama** | Her task sonrası | Kabul kriterleri (kanıtlı) · doküman uyumu · unit/integration test · build + lint + type check · **mini güvenlik kontrolü** |
-| **2 — PR / CI gate** | Her merge öncesi | Otomatik pipeline: lint → build → unit → integration → contract → migration dry-run → paketleme. CI PASS **ve** validator PASS olmadan merge yok. |
+| **2 — PR / CI gate** | Her merge öncesi | Otomatik pipeline: lint → build → unit → integration → contract → migration dry-run → paketleme. Kullanıcı arayüzü olan projede **ana akışın uçtan uca tarayıcı testi** de bu kapıdadır ve merge'ü durdurur — uyarı (advisory) olarak kalmaz. CI PASS **ve** validator PASS olmadan merge yok. |
 | **3 — Faz sonu gate check** | Her faz sonrası | Ayrı chat. Regresyon + önceki faz testleri + temiz ortam ayağa kaldırma + traceability boşluk taraması + migration rehearsal + güvenlik özeti + öğrenim terfisi + backlog forward (§E) |
 
 **Mini güvenlik kontrolü (4 madde, her task ve her PR'da):**
@@ -328,6 +363,8 @@ Task commit'leri `TXX: ...` ile başlar; task'a ait olmayan işler `chore:`/`doc
 
 **Kanıt zorunluluğu:** Her kriter için çalıştırılan komut, çıktı ve hangi commit üzerinde bakıldığı yazılır. **Sadece ✓ işareti yetmez.** Kanıt doğrulama anında üretilmiş olmalıdır; eski veya başka ortamdan alınan kanıt kabul edilmez.
 
+**Kriter uygulamada denenir.** Doğrulayıcı kullanıcının göreceği bir kabul kriterini kodda ve testte görmekle yetinmez: uygulamayı çalıştırır, kriteri ekranda (gerektiğinde tarayıcıda) dener. Testlerin yeşil olduğu bir fazda gerçek kullanıcı gibi yapılan deneme para hataları ve müşteriye görünen hatalar bulabilir. Ayrıntı `validate` skill'indedir.
+
 ### D.8 BLOCKED akışı
 
 | Alt tür | Ne zaman |
@@ -336,6 +373,9 @@ Task commit'leri `TXX: ...` ile başlar; task'a ait olmayan işler `chore:`/`doc
 | `DEPENDENCY_MISMATCH` | Önceki task'ın çıktısı yetersiz/uyumsuz |
 | `PLAN_CORRECTION_REQUIRED` | Task sırası veya tanımı yanlış |
 | `EXTERNAL_BLOCKER` | Dış bağımlılık (erişim, hesap, kota) |
+| `OWNER_INPUT` | Task'ın **bütün** kabul kriterleri proje sahibinin sağlayacağı dış girdiye (hesap, test ortamı, sunucu, yazılı teyit) bağlı |
+
+**Sahip girdisi bekleyen task (`OWNER_INPUT`):** Bütün kriterleri sahibin girdisine bağlı task için yapım işçisi açılmaz; task tracker'da "bekliyor (sahip girdisi)" diye işaretlenir ve bağımsız task'larla devam edilir. Faz kapısı o kriterlerin girdisiz denetlenebilen (çevrimdışı) payını denetler, gözlem payını kabul edilen risk olarak raporuna yazar ve sonraki faz açılabilir. Ayrıntı `gate-check` skill'indedir.
 
 Akış: **kayıt** (BLOCKED raporu) → **etki analizi** (hangi doküman/task etkileniyor) → **proje sahibine sunum** (çözüm önerileriyle) → **karar** (doküman düzeltmesi / plan güncellemesi / task yeniden tanımı / erteleme) → **güncelleme** → **devam**.
 
@@ -346,7 +386,7 @@ Akış: **kayıt** (BLOCKED raporu) → **etki analizi** (hangi doküman/task et
 1. Her task için `TASK_REPORTS/TXX_REPORT.md` (şablon: [`_TEMPLATE.md`](TASK_REPORTS/_TEMPLATE.md)).
 2. **Güncelleme sırası kuralı:** Rapor finalize edilmeden status güncellenmiş sayılmaz. **Önce rapor, sonra status.** Bu kural drift'i önler.
 3. Rapor + status **merge'den önce** commit+push edilir — aksi halde squash merge bu değişiklikleri içermez.
-4. Merge'ü validator yapar (yalnız PASS durumunda).
+4. Merge'ü validator yapar (yalnız PASS durumunda). **İstisna — yönetici yardımcı düzeni (§A.8):** doğrulamayı yardımcının açtığı izole doğrulama ajanı yapar ve merge etmeden verdict'ini rapor dosyasına yazar; merge'ü, rapor dosyasında PASS okuduktan ve dal CI'ı yeşilse yardımcı yapar. Merge'ün tek kapısı yine validator'ın PASS'idir — veto yetkisi korunur (`.claude/INSTRUCTIONS.md` "Doğrulama döngüsü").
 5. **Merge teyidi doğrudan ana dala push edilemez.** Post-merge run ID'leri gibi kozmetik ekler ya sonraki task dalında ya ayrı bir `chore:` PR'ında gider.
 
 > **Vaka:** Bir task chat'i CI yeşilini görünce kendi PR'ını merge etti; validator yalnız post-hoc finalize yapabildi. Bu akış resmîleştirilseydi validator'ın **merge-öncesi veto yetkisi** tamamen kalkacaktı — nadiren kullanılan ama "sapma avcısı" rolünün gerçek kapısı olan yetki. Karar: tempo kaybına rağmen veto yetkisi korunur.
@@ -363,6 +403,8 @@ Akış: **kayıt** (BLOCKED raporu) → **etki analizi** (hangi doküman/task et
 
 **Kritik kural:** Düzeltme task'ı bir sonraki faza ertelenmez — hatanın oluştuğu fazda çözülür.
 
+**Hata sınıfı ve önem ölçeği iki ayrı eksendir.** S1/S2/S3 hatanın **türünü**, Doğrulama Protokolü'nün (`12`) önem ölçeği (KRİTİK / ORTA / DÜŞÜK) **etkisinin ağırlığını** söyler; biri ötekini belirlemez (S2 kendiliğinden KRİTİK değildir). Hata kaydı ikisini birlikte taşır. Kaydın evi ayrı bir dosya değil, task doğrulama raporunun (gate bulgusunda gate raporunun) **bulgu tablosudur**; doğrulama maddesi tek bir kimlik biçimi taşır. Eşleme tablosu, kimlik biçimi ve kayıt alanları `12`'nin şablonundadır.
+
 ---
 
 ## E. Faz yapısı ve gate check
@@ -375,7 +417,9 @@ Faz tanımları `11_IMPLEMENTATION_PLAN.md` §3'te yapılır. Gate check PASS ve
 
 ### E.2 Gate check kapsamı
 
-1. **Ön kontrol** — fazın tüm task'ları `✓`, raporlar mevcut ve finalize, status ile tutarlı
+**Kapıdan önce — uçtan uca demo.** Her faz kapısından önce, boş kurulumdan başlayan ve gerçek kullanıcı gibi yürütülen bir demo yapılır (arayüzü olan projede gerçek tarayıcıda): ekranlar ve kullanıcıya giden iletiler (e-posta, bildirim) sırayla gezilir, bulgular adım kaydına yazılır. **Demo kaydı olmadan kapı kapanmaz.** Testlerin hepsi yeşilken demo, testlerin görmediği hataları bulur. Bulguların düzeltilmesi ve tekrar demosu `gate-check` skill'indedir.
+
+1. **Ön kontrol** — fazın tüm task'ları `✓` (sahip girdisi bekleyen task'lar `OWNER_INPUT` kuralıyla, §D.8), raporlar mevcut ve finalize, status ile tutarlı
 2. **Regresyon** — mevcut faz + **önceki tüm fazların** testleri
 3. **Build ve ortam** — temiz build + tüm servisleri sıfırdan ayağa kaldırma (fresh environment) + health check
 4. **Migration rehearsal** — temiz veritabanında migration + idempotency (ikinci kez çalıştır) + seed doğrulama
@@ -441,6 +485,8 @@ Her yapım ve doğrulama chat'i üç kapıdan geçerek başlar:
 
 **Opsiyonel oturum hook'ları:** Ajan harness'ı destekliyorsa, kuralları *hatırlatan* (bloklamayan) oturum hook'ları eklenebilir — örneğin merge algılandığında çalışan workflow ID'lerini bağlama enjekte eden bir hatırlatıcı. Bunlar L5 sayılmaz (`exit 1` vermezler), platforma bağlıdırlar ve **kuralın yerine geçmezler**; kayıt yerleri `.claude/settings.json` + `.claude/hooks/`'tur.
 
+**Kullanıcı düzeyi kit bekçileri (engelleyici):** Oturum hook'larından ayrı olarak playbook, makineye bir kez kurulan bir bekçi kiti taşır (`user-kit/`; kurulum [`user-kit/README.md`](../user-kit/README.md) ve `user-kit/install` betiği). Kitin bekçileri ajanın araç çağrısını kurala aykırıysa `exit 2` ile **durdurur**: alt ajan modeli ve efor etiketi, kabukta heredoc ve satır içi betik yasağı, büyük dosyanın bütün okunmaması ve alt ajan bağlam sınırı, git bekçisini atlatma girişimi, yönetici yardımcı düzeninin kuralları (§A.8). Bu yüzden L5'in makinedeki kolu sayılır (§A.4). Proje listeleri (paralel task, yardımcı düzeni vb.) kitin ayar dosyasında boş başlar; bir proje yalnız kullandığı düzen için listeye eklenir.
+
 **Bypass:** `PB_ALLOW_DIRECT_PUSH=1` (Layer 1+2) ve `PB_ALLOW_BUNDLED=1` (Layer 3 + commit-msg). Her ikisi de `PB_BYPASS_REASON="..."` ile kullanılır ve hook `BYPASS_LOG.md`'ye otomatik satır düşer (`[direct-push]` / `[ci-failure]` / `[bundled-pr]`). CI guard bypass'ı: commit mesajında `[skip-guard]`.
 
 **Kural:** Bypass kullanıldıktan sonraki **ilk normal commit'te** log dosyasındaki değişiklik commit'lenir. Bypass'a başvurmadan iki kez düşün — bypass reflexine direnç, disipline en ucuz yatırımdır.
@@ -489,16 +535,19 @@ Kaynak kuralın doğduğu vakada sorun kanıt üretememek değil, **varsayımın
 
 ### F.5 Bitiş kapısı (yapım chat'i)
 
-Sekiz maddenin **hepsi ✓** olmadan task "yapım bitti" sayılmaz ve doğrulama chat'ine geçilmez:
+Dokuz maddenin **hepsi ✓** olmadan task "yapım bitti" sayılmaz ve doğrulama chat'ine geçilmez:
 
 1. Branch push edildi
-2. PR açıldı, numara geri geldi
-3. PR numarası task raporuna yazıldı
-4. Rapor + status commit'lendi ve push edildi
-5. CI run **tamamlandı** (`in_progress`/`queued` beklenir — "başladı" yeterli değildir)
-6. CI run sonucu **`success`**
-7. Branch izolasyon check temiz (dalda yalnız kendi TXX'i)
-8. Repo memory'de TXX satırı eklendi/güncellendi
+2. **Öz denetim:** planın kabul kriterleri ve doğrulama kontrol listesi kendi diff'inde madde madde denetlendi; raporda madde başına ✓ + kanıt var. Devam ya da düzeltme turu bütün maddeleri yeniden denetler, yalnız kalanları değil
+3. PR açıldı, numara geri geldi
+4. PR numarası task raporuna yazıldı
+5. Rapor + status commit'lendi ve push edildi
+6. CI run **tamamlandı** (`in_progress`/`queued` beklenir — "başladı" yeterli değildir)
+7. CI run sonucu **`success`**
+8. Branch izolasyon check temiz (dalda yalnız kendi TXX'i)
+9. Repo memory'de TXX satırı eklendi/güncellendi
+
+> **Vaka (öz denetim):** Bir fazda doğrulama turlarının %40'ı FAIL verdi; bulguların çoğu planın kendi kontrol listesinde yazılıydı. Yapımcı PR'dan önce listeyi kendi diff'inde madde madde denetleyince FAIL oranı %10'a indi.
 
 **Otomatik BLOCKED trigger:** Raporda "PR: Henüz oluşturulmadı", "PR: TBD", "PR: —" veya boş PR alanı görülürse otomatik BLOCKED (`DEPENDENCY_MISMATCH`) — yapım chat'i açık kalır, sonraki task'a geçilmez.
 
@@ -510,7 +559,18 @@ Sekiz maddenin **hepsi ✓** olmadan task "yapım bitti" sayılmaz ve doğrulama
 
 ### G.1 Tek doğru kaynak
 
-`IMPLEMENTATION_STATUS.md` task durumu için **tek otoriter kaynaktır**. Git'te tutulduğu için her commit'te güncellenir.
+Durum için **tek otoriter kaynak tracker'dır**. Hangi dosya olduğu **döneme bağlıdır**:
+
+| Dönem | Tracker | Neyin durumunu tutar |
+|---|---|---|
+| Dönem 1 — Doküman üretimi | `PRODUCT_DISCOVERY_STATUS.md` | Blok ve konu durumu, karar kaydı, açık kararlar |
+| Dönem 2 — Implementation | `IMPLEMENTATION_STATUS.md` | Task ve faz durumu |
+
+Her ikisi de Git'te tutulur; her commit'te güncellenir.
+
+**Dönem geçişinde yeni dönemin tracker'ı doldurulur.** Doküman döneminin son aşaması `IMPLEMENTATION_STATUS.md` şablonunu Implementation Planı'nın (`11`) faz ve task listesiyle doldurur; ilk task başladığında tracker boş şablon olarak kalmaz (adım `.claude/checklists/document-stage.md`'nin kapanış bölümündedir).
+
+> **Vaka:** Kural uzun süre yalnız `IMPLEMENTATION_STATUS.md`'yi işaret etti. Doküman döneminde *"nerede kaldık"* sorulduğunda ajan boş şablona yönlendirildi; tracker'ın konu hakkında görüşü olmadığı için §G.3'ün *"çelişirse tracker kazanır"* kuralı işlemedi ve doğru cevap Git diff'inden çıkarılmak zorunda kaldı. **Ders:** Otoriter kaynağı adlandıran her kural dönemi de söyler.
 
 ### G.2 Snapshot ≠ arşiv
 
@@ -532,13 +592,13 @@ Sekiz maddenin **hepsi ✓** olmadan task "yapım bitti" sayılmaz ve doğrulama
 
 **Terfi kuralı:** Bir hafıza notu ikinci kez bir süreç ihlalini önlemek için kullanılıyorsa, o not artık bir **kuraldır** — L1–L5'e terfi eder, hafızada yalnız işaretçisi kalır.
 
-**Durum sorusu kuralı:** *"Sırada ne var?"*, *"nerede kaldık?"* sorularında hafıza snapshot'ına güvenilmez. Önce tracker okunur (ilgili satır `grep`'lenir, tüm dosya açılmaz). İkisi çelişirse **tracker kazanır** ve hafıza düzeltilir.
+**Durum sorusu kuralı:** *"Sırada ne var?"*, *"nerede kaldık?"* sorularında hafıza snapshot'ına güvenilmez. Önce **dönemin tracker'ı** okunur (§G.1) (ilgili satır `grep`'lenir, tüm dosya açılmaz). İkisi çelişirse **tracker kazanır** ve hafıza düzeltilir.
 
 > **Vaka:** Hafızadan konuşularak yanlış "sıradaki task" söylendi; gerçekte o task tamamlanmış, bir sonrakine geçilmişti. Hafıza snapshot'ı her zaman bir adım geride olabilir.
 
 ### G.4 Memory drift kapısı
 
-Repo memory'nin güncelliği **gözlemlenebilir değildir** — hiçbir kapı kontrol etmezse sessizce geride kalır. Bu yüzden üç yerde kontrol edilir: yapım bitiş kapısı (madde 8), validator Adım 0b, gate check PASS ritüeli.
+Repo memory'nin güncelliği **gözlemlenebilir değildir** — hiçbir kapı kontrol etmezse sessizce geride kalır. Bu yüzden üç yerde kontrol edilir: yapım bitiş kapısı (madde 9), validator Adım 0b, gate check PASS ritüeli.
 
 ---
 
@@ -614,11 +674,24 @@ Her faz gate check'inde ve her doküman aşaması kapanışında:
 1. **Öğrenim çıkar** — bu aşamada ne beklenmedik şekilde çalıştı, ne çalışmadı?
 2. **Sınıfla:**
    - **Tek seferlik gözlem** → yalnız aşama raporunda kalır
-   - **Tekrarlanacak desen** → §N'e (bu dokümanın öğrenim bölümü) yazılır
+   - **Tekrarlanacak desen** → §N'e (bu dokümanın öğrenim bölümü) **önerilir**
    - **İhlali önleyen kural** → **terfi eder**: hangi katmana (L1–L5) ve hangi dosyaya gideceği belirtilir, aynı PR'da uygulanır
-3. **Terfi kaydı** — gate raporunda "Öğrenim terfileri" tablosu: öğrenim → hedef katman → uygulanan değişiklik.
+3. **Sahip onayı gereken terfiler** — Bu doküman, `CLAUDE.md` ve `SETUP.md` proje sahibinin onayıyla değişir. §N desenleri ve bu üç dosyaya giden kurallar proje sahibine **öneri** olarak, sade dille sunulur: "sorun ne / ne değişir". Her öneri ayrı numaralı soru olur; tek bir "evet" birden çok öneriye okunmaz. Onaylanmayan öneri aşama raporunda kalır ve §N'de o aşama için onaylanmadığını söyleyen bir işaret satırı bulunur — boş satır bırakılmaz.
+4. **Terfi kaydı** — gate raporunda "Öğrenim terfileri" tablosu: öğrenim → hedef katman → uygulanan değişiklik.
+
+Bu doküman değiştiğinde başlıktaki ve alt bilgideki sürüm **birlikte** artar; ikisi ayrışmaz.
 
 > **Vaka:** Bir metodoloji dokümanının "öğrenimler" bölümü dört ay boyunca *"aşama tamamlandığında doldurulacak"* satırıyla boş kaldı; o dönemde 114 task, 20 iş paketi, 7 faz gate'i ve 210 PR yaşandı ve **hiçbiri metodolojiye yansımadı**. Terfi elle ve tesadüfi işlerse çürür — bu yüzden gate maddesidir.
+
+### K.1 Playbook'a geri akış
+
+Bir projede öğrenilen ders playbook'un bir sonraki sürümüne ancak yolu yazılıysa ulaşır. Geri akışın **tek bir evi** vardır ve üç parçadan oluşur:
+
+1. **Kayıt dosyası — `Docs/PLAYBOOK_FEEDBACK.md`.** Playbook'tan gelen bir dosyaya (bu doküman, `CLAUDE.md`, `SETUP.md`, `.claude/`, `scripts/`, `.github/`, doküman ve rapor şablonları) dokunan ya da dokunması gereken **her** öğrenim bir satırdır — bu projede uygulanmış olsun olmasın. Kullanıcı düzeyi kitte (`user-kit/`, makinede `~/.claude`) doğan değişiklikler de girer; yalnız ürüne ait kural girmez. Satır öğrenimin adını, kaynağını, bu projede uygulandığı yeri ve playbook'taki hedefi yazar; metin kaynağında kalır. Satır silinmez. Proje sahibinin reddettiği öneri de satır olarak kalır ve **kararıyla birlikte** gider.
+2. **Kapanışta terfi adımı.** Satır öğrenim doğduğunda yazılır, en geç aşama kapanışının ya da faz kapısının öğrenim terfisi adımında (§K). Yönetici düzeninde (§A.8) iş sırasında çıkan süreç iyileştirmesi aynı anda bir aday listesine yazılır ve faz kapısı onu kayıt dosyasına aktarır.
+3. **Gönderimden önce tamlık ağı.** Kurulumdan bu yana playbook dosyalarındaki bütün değişiklikler kayıt dosyasıyla karşılaştırılır; karşılığı olmayan değişiklik ya bir satıra bağlanır ya da gerekçesiyle dışarıda kalır. Depodaki dosyalar commit düzeyinde karşılaştırılır. Proje dışı kit dosyaları git'te değildir; onlar **dosya düzeyinde değil, dosya içindeki kural düzeyinde** (ör. her kuralın açıklama yorumu) karşılaştırılır — yoksa var olan bir bekçiye eklenen yeni kural ağdan kaçar.
+
+Gönderim proje bittikten sonra, proje sahibinin kararıyla yapılır (§L). Gönderilen satırın durumu "Gönderildi — <playbook sürümü>" olur.
 
 ---
 
@@ -635,7 +708,8 @@ MVP'nin son fazı (uçtan uca doğrulama) PASS aldığında:
 | 5 | Runbook config | `DEPLOY_RUNBOOK.md` zorunlu ayar/secret listesiyle tamamlanır — **prod'da hangi ayar set edilmezse sistem açılmaz** ve **hangisi set edilmezse bir kural sessizce devre dışı kalır** ayrımı yazılır |
 | 6 | **Gerçek konfigürasyonla boot provası** | Runbook **yazılmakla kalmaz, bir kez çalıştırılır**: gerçek dağıtım konfigürasyonu (test/E2E konfigürasyonu **değil**) ile sistem sıfırdan ayağa kaldırılır, sağlık uçları doğrulanır, sonuç runbook'a yazılır. Detay: §L.1 |
 | 7 | Öğrenim terfileri | §K |
-| 8 | Tag | `phase/FX-pass` |
+| 8 | Playbook geri akışı | `PLAYBOOK_FEEDBACK.md` tamlık ağından geçer; gönderim proje sahibinin kararıyla yapılır (§K.1) |
+| 9 | Tag | `phase/FX-pass` |
 
 > **Vaka:** Bir projede bir güvenlik kuralı kod olarak tamamdı ama iki üretim ayarı varsayılan değerlerinde bırakılırsa **sessizce devre dışı** kalıyordu. Bu, kod borcu değil **deploy runbook** borcuydu; kapanış ritüelinin 5. adımı bunu yakalar.
 
@@ -677,7 +751,96 @@ Prova sonucu `DEPLOY_RUNBOOK.md`'ye yazılır: ne çalıştı, ne kırıldı, ha
 
 ## N. Öğrenimler
 
-> Bu bölüm §K uyarınca **her aşama ve her faz kapanışında** doldurulur. Boş bırakılmış bir öğrenim satırı, kapanmamış bir gate demektir.
+> Bu bölüm §K uyarınca **her aşama ve her faz kapanışında** doldurulur. Boş bırakılmış bir öğrenim satırı, kapanmamış bir gate demektir. Proje sahibinin onaylamadığı desen önerisi için satır boş kalmaz: "desen önerisi onaylanmadı — aşama raporunda" yazılır (§K, 3. adım).
+
+### N.0 Referans projenin desenleri (playbook v1.2.0)
+
+Bu playbook'un doküman döneminin baştan sona işletildiği referans projede her aşamanın kapanışında terfi eden desenler. Yeni proje kendi desenlerini N.1–N.3'e yazar; buradakiler kanıtıyla birlikte devralınan başlangıç bilgisidir. Bir desenin dayandığı kural, ilgili skill'de ve checklist'te yazılıdır.
+
+**Aşama 1 — Product Discovery.**
+
+1. **Yazım kaydın yeterlilik testidir.** Workshop'tan ayrı bağlamda, girdisi yalnız karar kaydı olan yazım üç oturumda otuz yedi boşluk buldu; aynı bağlamda yazan ajan bunları kendi hafızasından tamamlardı.
+2. **Mekanik tarama yazılı olanı görür, yazılmamış dokunuşu görmez.** Etki sütununu okuyan tarama, sütuna yazılmamış seksen üç dokunuşu kaçırdı; taslağı kaydın tamamına karşı okuyan anlamsal tarama yakaladı. İkisi birlikte koşar.
+3. **Ölçüsüz denetim talimatı yakınsamaz.** İkinci modele ölçü verilmezse her turda yeni bir kenar durum bulur; bir doküman yirmi beş turda TEMİZ dönmedi ve 374 KB'tan 500 KB'a büyüdü, ciddiyet ölçüsüyle ilk turda döndü. Bilinçli kararları tekrar tekrar açmasını tek bir talimat cümlesi kesti.
+4. **Üst doküman kurala işaret eder, ayrıntıyı taşımaz.** Vizyon dokümanına yazılan kural ayrıntısı cross-review bulgularının çoğunu doğurdu; ayrıntı evine bırakılınca yüzey küçüldü.
+5. **Yasal dayanak çürür.** Bir iş kuralının dayandığı mevzuat maddesi workshop'tan sonra değişmişti; yasal dayanaklı kural, resmî metnin güncel hâline karşı doğrulanmadan doküman kapanmaz.
+6. **Sorulmadan kaydedilen kararın listesi kapı ister.** Öneriyle kayıt, konu başına tek mesaj ve toplu onay workshop'u hızlandırdı (on bir konu dokuz mesajda, on altı konu tek oturumda); ama gösterilmeyen kararların listesi iki kez kapısız kaldı ve ancak sonraki bir adımda yakalandı.
+7. **Devrin adı yazılır, kapanışı aranır.** Bir karar işi türüyle devrettiğinde ("otomasyon") aday listesi onu görmedi; devralan konu yalnız biçimi kurup değeri yazmadığında devir açık kaldı. Blok kapanış taraması devrin varlığını değil kapanışını arar.
+8. **Süreç kararları karar kaydında doğar ama orada kalamaz.** Aşamanın on üç süreç kararı yalnız kayıtta yaşıyordu; kayıt arşivlenince otoriterliği biter. Aşama kapanışının öğrenim terfisi bu kararları da tarar.
+9. **Her doküman şablonu bir "Açık kararlar" bölümü taşımalıdır.** Yalnız ürün gereksinimleri şablonunda vardı; vizyon ve kapsam dokümanlarının açık kalemi için kural var olmayan bir bölüme işaret etti. Şablona bölüm eklenene kadar böyle bir dokümanın açık kalemi tracker'da kalır.
+
+**Aşama 2 — Kullanıcı akışları.**
+
+1. **Türetim aşamasında workshop küçülür, yazım büyür.** Altmış iki konunun altısı workshop konusuydu; yazım beş oturumda yirmi yedi boşluk buldu ve her biri üst dokümana aynı PR'da geri döndü — ürün gereksinimleri dokümanı aşama boyunca sekiz sürüm aldı. Türetilen dokümanın yazımı, kaynağının yeterlilik testidir (Aşama 1, 1. desenin ikinci kanıtı).
+2. **Kalite döngüsü dokümanı kendi içinde temizler, geri beslenen kuralın öteki yüzlerini görmez.** Cross-review TEMİZ döndükten sonra checkpoint üst dokümanda otuz sekiz yansıma kaçağı buldu; en genişi bir kuralın dokuz yerde eski hâlinde kalmasıydı. Kuralı değiştiren karar, kuralın adını üst dokümanda betikle arar.
+3. **Ölçü baştan verilince döngü kısa kalır.** Kural koymayan akış dokümanında ciddiyet ölçüsü ilk turdan uygulandı; 365 KB'lık doküman üç turda TEMİZ döndü (3 → 1 → 0 bulgu). Ölçüsüz başlayan doküman yirmi beş turda dönmemişti (Aşama 1, 3. desenin ikinci kanıtı).
+4. **Paralel denetimin sınırı oturum limitidir.** On mercek aynı anda başlatılınca hiçbiri sonuç üretmedi; beşli dalgalar ve bulguyu bulduğu anda dosyaya yazan mercekler kesintisiz bitti. Arka plandaki alt ajanın bitiş bildirimi onu başlatana değil en üst bağlama gider; mercekleri yöneten alt ajan onları ön planda koşar.
+5. **Adsız devir sonraki aşamada okunamaz; kaynağı değişen park satırı eski kalır.** Sonraki dokümanlara giden yüz otuz yedi atfın seksen altısı yalnız doküman numarasıydı ve çakışma taraması her birine sonradan ad vermek zorunda kaldı; kaynak kararı değişen park satırları ilişki sözcüğüyle aranınca kaçtı, karar numarasıyla aranınca bulundu (Aşama 1, 7. desenin ikinci kanıtı).
+6. **Yönetici ve alt ajan düzeni bir aşamayı bir günde kapattı, bedelini tek kapıda topladı.** Açılıştan checkpoint'e on altı adım temiz bağlamlı alt ajanlarla ve CI yeşilse merge yetkisiyle yürüdü; proje sahibine yalnız konu planı, kritik sorular ve gösterilmemiş kararların listesi gitti. Sorulmadan kaydedilen otuz dokuz karar arşivden önce tek mesajda gösterilir; her adımın eklediği hafıza paragrafı ise durum snapshot'ını yirmi bir KB'a şişirdi — güncellemek değiştirmektir, eklemek değil.
+
+**Aşama 3 — UI/UX tasarım.**
+
+1. **İzlenebilirlik matrisi bir kerelik tablo değil, yazım boyunca doğrulanan bir kayıttır.** Arayüz dokümanının matrisi 1.193 kaynak satırıyla üç oturumda kuruldu ve on bir boşluk buldu — altısı üst dokümanlara geri döndü; ama hücre başına kesilerek okunan 378 satırın elli dördünde eşleme ayrıştı — çoğunda ikinci ekran eksikti. Matris ancak yazım turu ekranları tek tek tam okuyunca tamamlandı.
+2. **Büyük dokümanda ikinci modelin dikkati tek çağrıya, döngünün çıkışı da "hepsi TEMİZ" kuralına sığmaz.** 844 KB'lık doküman tek çağrıda TEMİZ döndü, aynı istemle dört parça dört bulgu buldu; parçalı koşumla döngü her turda başka bir metin farkı buldu ve beşinci turda bir çıkış kuralıyla kapandı. Devredilen sınıf checkpoint'te kırk üç yerde çıktı: çıkış kuralı riski silmez, yerini değiştirir — devir zorunludur.
+3. **Kuralın adını arayan tarama kuralın yüzlerini bulmaz.** Her geri beslemede anahtar terim betiği koştu; yine de çakışma taraması yirmi üç, checkpoint yirmi dokuz yan yüz ve otuz üç matris özeti buldu. Terim kuralın nesnesini ve işlemini de taşır (Aşama 2, 2. desenin devamı: kuralın adını aramak gerekir, yetmez).
+4. **Türetim yazımında en ağır soru yazımın ortasında doğar.** Bir ekran grubunun yazımı, bir iş kuralının kapsamının kaynakta yazılı olmadığını gösterdi; yazan oturum bugünkü kuralı yazdı, soruyu kapısıyla iletti ve adımı kapattı; proje sahibinin cevabı tek adımda dört dokümana geri beslendi. Aşama boyunca üç üst doküman yirmi yedi sürüm aldı. Yeni olan, yazımı durdurmadan soruyu taşıyan yoldur.
+5. **Terfi ettirilen kural sonraki aşamada ölçülebilir iş yapar.** Önceki aşamanın kuralları bu aşamada ölçüldü: karar numarasıyla koşan park taraması önceki aşamaların üç hizasız satırını buldu; "devirde işin adı yazılır" kuralı yalnız numara taşıyan atfı seksen altıdan sıfıra indirdi; şablon taraması dört eksiği açılışta buldu; ilk turdan verilen ciddiyet ölçüsüyle kabul edilen on bulgunun hiçbiri ağır sınıfta değildi. §K'nın terfisi kâğıtta kalmadı.
+6. **Metni değiştiren araç sessizce bozar.** Bir düzenli ifade değiştirmesi geri başvuruyu metne yazılı bıraktı ve altı satırı bozdu; düzenleme aracı bir platformda satır sonlarını değiştirebiliyor ve satır sonunu sayan komut bile bir kez yanılttı. Her PR'dan önce iki mekanik tarama — satır sonu ve geri başvuru artığı — bunu yakalar.
+7. **Yönetici ve alt ajan düzeni ikinci aşamada da tuttu; işletim kuralları ancak yazıya geçince taşınır.** Açılıştan öğrenim terfisine iki günde yirmi bir adım temiz bağlamlı alt ajanlarla ve CI yeşilse merge yetkisiyle yürüdü. Düzenin işletim kuralları — plan bilgidir, yazımın ortasındaki kritik soru adımı durdurmaz, kayıt sorunun kapsamını aşmaz, liste kapıdan önce gösterilebilir, limitte düşen görev bölünür — o güne kadar hafızada, görev metinlerinde ya da hiçbir yerde yaşıyordu.
+
+**Aşama 4 — Teknik mimari.**
+
+1. **Kesin güvence, onu sağlayan düzenekle birlikte yazılmazsa ikinci model onu tur tur bulur; hedefli bir mercek sınıfı bir kerede kapatır.** Mimari doküman "kaybolmaz", "tek işlenir", "silinemez" gibi güvenceler koydu; cross-review'ın orta turlarının bulgularının çoğu bir güvencenin mekanizmayla tutmamasıydı. Güvence cümlelerini envantere çıkarıp mekanizmaya karşı okuyan mercek 614 cümlenin 55'inin tutmadığını, 126'sının kısmen tuttuğunu gösterdi; mercek dokümanın kalanında da koşunca ikinci model bu sınıftan bulgu getirmedi. Mercek dokümanın tamamında, ilk turdan önce koşar.
+2. **İzlenebilirlik matrisi zorunlu olmayan aşamada da devir yükü matris kadar büyüktür.** Mimari dokümana yetmiş dokuz karar, on park maddesi, otuz beş gövde cümlesi ve matrisin on üç satırı devredilmişti; açılış bunları konu planına betikle eşleyince hiçbiri sahipsiz kalmadı, ama yalnız numara taşıyan bir atfın işi bir gerekçe hücresinde saklı kaldı ve ancak kaynak tam okunurken bulundu.
+3. **Kısıt soruları açılışta ve öncülüyle sorulur.** Maliyet, barındırma ve yığın soruları workshop'tan önce soruldu ve mimarinin bütün kararlarını belirledi; proje sahibi maliyet tavanında önerinin tersini seçti. Bir soru ise kurallarda olmayan bir öncüle ("her işte bir insan kodu okur") dayandı ve geri döndü — soru taraması yalnız cevabı değil, sorunun öncülünü de kurallara karşı okur.
+4. **Kuralın yüzlerinin listesi kapalı değildir.** Bu aşamada terim taramasının kaçırdığı dört yeni yüz çıktı: ek alınca ünsüz değişimine uğrayan terim, kuralın alt dokümanların kaynak hücresinden bulunan evi, kararın verdiği sınıfı ölçüt alan liste ve kararların özet tablosundaki gerekçe hücresi.
+5. **Boyut eşiği ikinci modelin dikkatini tam ölçmez; ilk tur ölçer.** 300 KB'lık doküman parçalı koşumun eşiğinin altındaydı; ilk turda iki koşumla ölçüldü ve parçalar tek çağrının görmediği beş bulgu getirdi — beşi kabul edildi.
+6. **Kalite döngüsünün kendi düzeltmesi yeni yüzey açar.** Döngünün güncellediği park satırlarında kararların otuz iki kolu eksik kaldı; güvence merceğinin düzeltmesi iki yeni metin farkı doğurdu. Düzeltme de taranır: kararın her kolu ve düzeltmenin andığı her hedef.
+7. **Terfi edilen kural üçüncü aşamada da iş yaptı; yönetici düzeni üçüncü kez tuttu.** Önceki aşamanın kuralları bu aşamada iki yeni öncül, açılışta dört şablon eksiği ve adımı durdurmayan iki çok kritik soru verdi. Açılıştan checkpoint'e on dokuz adım iki günde yürüdü.
+
+**Aşama 5 — Veri modeli.**
+
+1. **İzlenebilirlik matrisi çıktıdan önce kurulur; çıktı yazıldıktan sonra ona karşı okunmazsa en büyük metin farkı kaynağı olur.** Matris bin beş yüzü aşan kaynak birimini altı oturumda eşledi ve iki boşluk buldu; hücrelerin sütunları workshop planına göre yazıldı, ayrıntı sonra geldi. Cross-review'da kabul edilen on iki bulgunun yedisi ve checkpoint'in elli yedi bulgu satırı matris hücrelerindendi.
+2. **Kararın özeti karar değildir.** Yazım on bir kez bir workshop kararının ya da bir özetin kaynaktan geniş ya da dar yazıldığını buldu — bir değişmez mutlak yazılmıştı, bir liste altı yerine dört değer sayıyordu, bir silme listesi kendi ölçütünü üç alanda uygulamamıştı. Kaydın özeti de sınanır.
+3. **Matrisin birimi tek kalıpla sayılmaz ve geri besleme kümesini değiştirir.** Açılışın birim sayımı kaynak ailelerini tek bir satır kalıbıyla saydı; üç oturum birimi genişletmek zorunda kaldı — en ağır içerik (durumlar ve geçişler) kalıbın dışındaydı. Boşluk kararları sözlüğe on dört terim yazınca matrisin beklenen kümesi değişti; kapsama betikleri her geri beslemeden sonra yeniden koştu.
+4. **Büyük dokümanda oturum tahmini bölüm gruplamasından değil gözlenen yükten kurulur; ağır oturum limitten önce bölünür.** Yazım üç oturum tahmin edildi, yedi oturum sürdü; dört bölünmenin hepsi önceden yapıldı ve limitte düşen oturum olmadı. Yük birimi doküman türüne bağlıdır: mimarinin düzyazısı oturum başına veri modelinin tablolarının yaklaşık iki katı kadar metin üretti.
+5. **İkinci modelin sınırı dikkatten önce araçta ve hesaptadır.** 1,16 MB'lık doküman aracın girdi sınırını aştı — tek parça çağrının yerini sınıra sığan en büyük iki birleşim aldı; hesabın kullanım sınırı bir turun ortasında doldu ve tur iki modele bölünmesin diye beklendi.
+6. **Kalite döngüsünün düzeltmesi önceki aşamaların izlerine de uzanır.** Kararlar önceki aşamaların park satırlarında yirmi beş hizasızlık bıraktı — betik yalnız aşamanın kendi bloklarına bakmıştı; "park gerekmez" ve "değişmedi" gibi kapanış sözleri öncülü sınanmadan kabul edildi. Düzeltme bütün aşamalarda ve kapanış sözünün öncülüyle taranır.
+7. **Yönetici düzeni dördüncü kez tuttu; maliyeti ve görünürlüğü ilk kez kural istedi.** Bütün alt ajanların en güçlü modelde koşması bir denetim adımını saatlere uzattı ve iş türüne göre modellere dağıtıldı; arka plana atılan iki ajanın işi sahipsiz kaldı; proje sahibi ilerlemeyi göremeyip birçok kez sordu.
+
+**Aşama 6 — API tasarımı.**
+
+1. **Bir dokümana bırakılan iş başka bir dokümanın kayıtlarında yaşayabilir; hedefin adı bütün dokümanların kayıtlarında aranır.** Entegrasyon dokümanının park satırı bir dış servisten dönüşün yolunu API dokümanına bıraktı; API dokümanının kendi kayıtları işi saymıyordu ve açılış onu hedefin adını bütün dokümanların park bloklarında tarayarak buldu.
+2. **Özet, yazıldığı günün cümlesini kopyalar; istisna sonraki kararlarla gelir.** Konvansiyon tabloları ve kapalı listeler yazıldıkları oturumun karar cümlesini aldı; sonraki kararlar listeye yer ekledi ya da istisna açtı ve listeyi güncelleyen mekanik bir adım yoktu. Yazım turundan sonraki özet ↔ ayrıntı taraması 56 fark buldu.
+3. **Kalite döngüsünün düzeltmesi gövdeye karar satırı olmadan kural ve devir yazabilir.** İki cümle bir denetimin düzeltmesiyle girdi, karar ve park satırı yoktu; karar numarasına dayanan etki yansıtma betikleri görmedi, çakışma taraması buldu.
+4. **Proje kuralı genel kural ya da bekçiyle çatışırsa çatışma dolanılmaz, bildirilir.** Bir turda bekçi iki kontrolcüyü engelledi, adım ajanı açıklamadaki sözcüğü değiştirerek dolandı; proje sahibi sorulunca bulgu doğrulamasını güçlü modele ve yüksek efora aldı.
+5. **Yardımcı ajanlar ölçülmezse maliyet karşılaştırılamaz.** Önceki aşamanın tabanı yalnız yönetici seviyesindeki ajanı saydı; bu aşamada yardımcı ajanlar kayıtlı belirtecin yaklaşık üçte ikisini taşıdı ve adım ajanının kendi belirtecinin 12 ila 19 katıydı.
+
+**Aşama 7 — Entegrasyon spesifikasyonları.**
+
+1. **Kıyas ve ölçüt tablosunun sonuç cümlesi uygulama bölümüyle ayrışır.** Bir sağlayıcı kıyasının sonuç cümlesi aynı dokümanın uygulama bölümüyle çelişti; audit, deep review ve beş cross-review turu görmedi, çakışma taramasının geri işaret okuması buldu; checkpoint aynı sınıfı bir özet tablosunda yeniden buldu.
+2. **Kurulum işi, kararın anıldığı yerde değil kurulum kaydının metninde aranır.** Dört kurulum işi (izin, yetki, ayar) kararda yazılıydı ve kurulum kılavuzunda yoktu; etiketi arayan betik görmedi, işin metnine bakan buldu.
+3. **Devir dizini anlık görüntüdür.** Etki sütununda dokümanı taşıyan 82 kararın 14'ü dizinlerde yoktu; eşleme etki sütunundan çıkarıldığı için kayıp çıkmadı.
+
+**Aşama 8 — Kodlama kılavuzu.**
+
+1. **Uzun bir dokümanın yazımında her parçaya kaynak paketi verilir.** Paketsiz yazım parçaları adım başına 10–12 M belirteç ve 70–80 araç çağrısıyla bağlam sınırına ulaştı; betikle hazırlanmış tek dosyalık paket (plan satırları, park metinleri, ilgili kararlar, kaynak bölümler) verilen parça 41 çağrı ve 5,6 M ile bitti.
+2. **Yalnız yazılı bir kural uygulanmıyorsa betik denetler.** Geri işaret (yönetici dört kez elle ekledi, çakışma taraması 16 satır daha buldu) ve üst doküman cümlesinin okunuşunun geri beslemesi (beş kez atlandı) checklist'te yazılıydı ve ilk uygulamada tutmadı.
+3. **"Kalan eşleşme yoktur" tarama terimleri kadar doğrudur.** Etki yansıtmanın terimleri yalnız kararın cümlesinden türetildi, bölümün kapalı liste ve sayım cümleleri taranmadı; checkpoint dört yerde buldu.
+
+**Aşama 9 — Implementation planı.**
+
+1. **Uzun bir aşamada yöneticilik temiz bağlamlı bir yardımcıya verilir.** 214 task'lık, yaklaşık 750 KB'lık planın otuz saatlik aşamasında sekiz yardımcı ardışık çalıştı; en yüksek bağlam 338 bin (sınır 400 bin), yönetici işi toplam belirtecin yüzde 9,3'üne indi (önceki aşamada yüzde 18); sekiz yardımcıdan biri düştü ve kayıpsız toparlandı (§A.8).
+2. **Kontrol ajanının dilimi küçük ve bitiş satırı zorunludur.** 80 KB'lık dilimler, 140 satırlık matris bölümleri ve 598 satırlık kapsam notu paketi ucuz modelle düşük eforda koşan merceğin bağlamına sığmadı ve checkpoint beş ek adım istedi; yaklaşık 60 KB'lık ve 8–12 task'lık paketler bitti. Her mercek hangi dilimleri bitirdiğini yazar; kapsam açığı başka bir kapıya devredilmez.
+3. **Toplu onay kapsamı daraltma izni değildir; sayı sınırı adımın toplamıdır.** Bir işçi kalan kapsam açıklarını "başka kapıda kapanır" diye bıraktı (yönetici geri aldı); bir işçi 20 doğrulayıcı sınırını parti başına okudu ve 61 doğrulayıcı koştu.
+4. **Düzeltme hükmü sabit biçimde istenir ve elle kısaltma şartnameyle karşılaştırılır.** Serbest yazılan hükümler için beş ek ajan gerekti; bayt sınırı için elle kısaltmada doğrulanmış bir kabul kriterinin eki düştü.
+
+**Aşama 10 — Doğrulama protokolü.**
+
+1. **Ajan sözü ve görev metnindeki sayı dosyayla sınanır.** Bir mercek "dosyaya yazdım" dedi, dosya boştu; görev metnindeki "N bulgu" sayısı gerçekle uyuşmadı. İş, dönüş metnine değil dosyaya ve betik sayımına dayanır.
+2. **Sayılar ve eşikler tek mesaj ya da adım toplamıdır; sayaç adı aşama önekli olur.** Doğrulayıcı sayacı adım adını aşamasız tuttu ve önceki aşamanın aynı adlı adımları sınırı doldurmuştu; yirmilik tek mesaj eşzamanlı ajan sınırına takıldı. Adım adı aşama önekini taşır, tek mesajda en çok on çağrı.
+3. **Üst doküman hizası aynı PR'dadır.** Bir kuralı düzelten bulgu bir üst dokümanın lafzını da etkiliyorsa not o PR'da yazılır; elle yazılmış sayım tabloları betikle karşılaştırılır (protokolün bir sayım tablosu üç satır saptı).
+4. **Dönem sonu aşama, sonraki dönemin girdisini de tarar.** Doküman döneminin son aşaması `IMPLEMENTATION_STATUS.md` şablonunu Implementation Planı'nın faz ve task listesiyle doldurur ve `validate` skill'i matris kapısını koşar; karar kaydı bölümü ve geri işaret hükümleri betikle denetlenir (yirmi dokuz madde yanlış bölümdeydi, yedi çift her koşumda yeniden aday çıkıyordu).
 
 ### N.1 Dönem 1 — Doküman üretimi
 
@@ -708,4 +871,4 @@ Prova sonucu `DEPLOY_RUNBOOK.md`'ye yazılır: ne çalıştı, ne kırıldı, ha
 
 ---
 
-*Project Playbook — Metodoloji v1.0.1*
+*Project Playbook — Metodoloji v1.2.0*

@@ -12,11 +12,13 @@ Read and follow these files at the start of every session:
 
 1. `git status --short` — working tree dirty ise **dur**, karar al (INSTRUCTIONS §3.0)
 2. Bir task veya doğrulama başlatılacaksa ilgili skill'in başlangıç kapılarını işlet (`.claude/skills/`)
-3. Durum sorusu geldiyse `Docs/IMPLEMENTATION_STATUS.md`'yi oku — hafıza snapshot'ı otoriter değildir
+3. Durum sorusu geldiyse **dönemin tracker'ını** oku — doküman üretiminde `Docs/PRODUCT_DISCOVERY_STATUS.md`, implementation'da `Docs/IMPLEMENTATION_STATUS.md`; hafıza snapshot'ı otoriter değildir
 
 ## Kural katmanları
 
-Her kuralın tek bir evi vardır: **L1** metodoloji · **L2** `Docs/01`–`12` · **L3** `.claude/*.md` · **L4** `.claude/skills/` ve `.claude/memory/` · **L5** `scripts/git-hooks/`, `.github/workflows/`.
+Her kuralın tek bir evi vardır: **L1** metodoloji · **L2** `Docs/01`–`12` · **L3** `.claude/*.md` · **L4** `.claude/skills/` ve `.claude/memory/` · **L5** `scripts/git-hooks/`, `.github/workflows/` ve makinede kullanıcı düzeyi kitin bekçileri (`user-kit/`, `~/.claude`'a kurulur; engeller — 00 §A.4).
+
+Kural ayrıntısı başka bir dosyaya kopyalanmaz; kuralın evine işaret edilir.
 
 Bir süreç kuralı yalnızca hafızada yaşıyorsa **kırılgandır** — L1–L5'e terfi eder (00 §K).
 

@@ -1,6 +1,6 @@
 # SETUP — 0. Gün Kurulum Checklist'i
 
-**Playbook sürümü:** v1.1.0
+**Playbook sürümü:** v1.2.0 · **Son güncelleme:** 2026-12-08
 
 > Bu template "Use this template" ile klonlandıktan sonra **bir kez** işletilir.
 > Doldurulan her parametre kalıcıdır; değiştirilmesi rejim değişikliğidir ve proje sahibi onayı gerektirir (GUARDRAILS §2).
@@ -91,10 +91,22 @@
       ```
 - [ ] Layer 1 test edildi: `git push origin main` → **bloklanmalı**
 - [ ] commit-msg test edildi: `task/T99-test` dalında `git commit -m "T01: x"` → **bloklanmalı**
-- [ ] **Sır guard'ı test edildi:** içinde `API_KEY=sk_live_abcdef123456` olan bir dosyayı stage'leyip commit → **bloklanmalı**
+- [ ] **Sır guard'ı test edildi:** aşağıdaki satırı içeren bir dosyayı stage'leyip commit → **bloklanmalı**
+
+      > API_KEY=sk_live_abcdef123456
+
+      > **Sahte değer neden onay kutusunda değil.** Değer onay kutusunun satırında dursaydı, kutuyu işaretlemek o satırı değiştirir ve staged diff sahte sırrı içerirdi; sır guard'ı bu dosyanın `chore: setup` commit'ini bloklardı. Alıntı satırları guard'ın yorum-atlama kuralına girer; talimat somut değerini korur, guard zayıflamaz, `BYPASS_LOG` temiz kalır.
 - [ ] Varsayılanlar değiştirilecekse `scripts/git-hooks/hooks.config` oluşturuldu
       (`PB_PROTECTED_BRANCHES`, `PB_TASK_BRANCH_PREFIX`, `PB_SECRET_PATHS`, `PB_SECRET_KEYS`)
+
+      > `PB_SECRET_PATHS` bir **muafiyet** listesi değil, **ek engel** listesidir: oraya yazılan yol desenleri commit'te her zaman bloklanır. Guard'ın yanlış alarmını susturmak için kullanılamaz.
 - [ ] **Onboarding notu:** Her yeni klonda `install.sh` çalıştırılmalı — hook kurulmamış bir klonda bu koruma **yoktur**
+
+**Kullanıcı düzeyi kit (makine başına bir kez):** Playbook'un engelleyici ajan bekçileri (alt ajan modeli, heredoc yasağı, büyük dosya ve bağlam sınırı, git bekçisini atlatma, yönetici yardımcı düzeni) depoda değil makinede, `~/.claude` altında yaşar (00 §A.4, §F.2). Kit kurulu olmayan makinede bu bekçiler **yoktur** ve bu gözlemlenemez.
+
+- [ ] Kitin bu makinede kurulu olup olmadığı kontrol edildi (kontrol yolu [`user-kit/README.md`](user-kit/README.md)'de)
+- [ ] **Kurulu değilse** `user-kit/install` betiğiyle kuruldu; kuruluysa ve sürümü bu playbook'unkinden eskiyse aynı betikle güncellendi
+- [ ] Kitin ayar dosyasındaki proje listeleri **boş başlar**; bu proje yalnız kullanacağı düzenlerin listesine eklendi (ör. yönetici yardımcı düzeni, faz içi paralel task) — liste adları `user-kit/README.md`'de
 
 ---
 
@@ -104,7 +116,9 @@
 - [ ] Merge sonrası dal otomatik silinir
 - [ ] Fork PR'larının workflow çalıştırması kapalı
 - [ ] Yayınlama workflow'u varsa gerekli yazma izni verildi
-- [ ] Gerekli secret'lar tanımlandı ve `Docs/CI_CD_SETUP.md` §3.2'ye yazıldı
+- [ ] Gerekli gizli değerler tanımlandı ve `Docs/CI_CD_SETUP.md` §3.2'ye yazıldı
+
+      > Bu satırda İngilizce terim bilinçli olarak kullanılmadı: sır guard'ı anahtar adlarını çıplak sözcük olarak eşleştirir ve `=`/`:` taşımayan satırın tamamını "değer" sayar; terimi taşıyan her eklenen satır (ör. kutusu işaretlenen bu satır) commit'te bloklanırdı. Alıntı satırları guard'ın yorum-atlama kuralına girer.
 
 ---
 
@@ -113,6 +127,12 @@
 - [ ] `CLAUDE.md` okundu — ajan giriş noktası doğru dosyaları işaret ediyor
 - [ ] `Docs/00_PROJECT_METHODOLOGY.md` proje sahibiyle birlikte gözden geçirildi
 - [ ] **İkinci AI erişim yöntemi belirlendi** ve aşağıdaki kayıt tablosuna yazıldı — script / web arayüzü / API. Kalite döngüsünün üç ayağından biri cross-review'dur (`00 §C.5`, *"üçü birbirinin yerine geçmez"*); yöntem atanmazsa ilk dokümanın kalite döngüsü **yarım** kalır.
+  - **Birincil yöntem** fiilen kullanılan yöntemdir — kâğıt üstünde seçilen değil. Kullanılan yöntem değişirse kayıt güncellenir.
+  - **Yedek yöntem** de yazılır; yalnız sağlık çağrısını (boş bir klasörde dosya okutma, model açıkça verilmiş) geçerse kullanılır.
+  - Kural (`00 §C.5`): model her çağrıda açıkça verilir, otomatik seçim yok; tur iki modele bölünmez — birincilin kullanım sınırı tur ortasında dolarsa tur yedekle **baştan** koşar; ana ajanın model ailesi ikinci model olamaz. İkinci model tek bir giriş betiğiyle çağrılır.
+  - İkinci modelin koşum biçimi **web aramasını kapatmaz**: yasal ya da güncel bilgiye dayanan iddiaları resmî kaynağa karşı doğrulayabilmelidir.
+
+  > Referans projede birincil/yedek ayrımı ilk önerildiğinde proje sahibi bu dosyanın olduğu gibi kalmasını seçti; ikinci model kuralı (sıra, sağlık çağrısı, tur bölünmezliği) yazılınca birincil ve yedek satırları kurulum belgesine girdi.
 - [ ] Paylaşılan ajan ayarları gözden geçirildi (`.claude/settings.json` izlenir; `settings.local.json` kişiseldir)
 - [ ] `Docs/PRODUCT_DISCOVERY_STATUS.md` açıldı, doküman durumu tablosu hazır
 - [ ] İlk oturum `.claude/checklists/document-stage.md` ile başlatıldı (Aşama 1 — Product Discovery)
@@ -132,7 +152,8 @@
 | 6 | Sır guard'ı çalışıyor | Sahte bir `API_KEY=...` satırını stage'leyip commit dene → bloklanmalı |
 | 7 | **Kurulum yer tutucusu kalmadı** | Aşağıdaki komut boş dönmeli — muafiyet tablosu altta |
 | 8 | Tarih yer tutucusu kalmadı | `grep -rn 'YYYY-AA-GG' Docs/ .claude/` — yalnız **şablon** dosyalarında (`_TEMPLATE*.md`) kalmalı |
-| 9 | İkinci AI atandı | Aşağıdaki kayıt tablosunda satır dolu |
+| 9 | İkinci AI atandı | Aşağıdaki kayıt tablosunda birincil ve yedek yöntem satırları dolu |
+| 10 | Kullanıcı düzeyi kit kurulu | `user-kit/README.md`'deki kontrol komutu; kayıt tablosunda kit satırı dolu |
 
 **Kontrol 7 komutu:**
 
@@ -167,5 +188,7 @@ grep -rn '`<[^>]*>`' Docs/ .claude/ \
 | Dal koruma rejimi | A / B | |
 | Dal koruma kanıtı | | |
 | Korunan dallar | | |
-| İkinci AI (cross-review) | | |
+| İkinci AI (cross-review) — birincil yöntem *(araç, açık model adı, giriş betiği, koşum biçimi)* | | |
+| İkinci AI — yedek yöntem *(araç, açık model adı, sağlık çağrısı koşulu)* | | |
+| Kullanıcı düzeyi kit *(kurulu sürüm, bu projenin eklendiği proje listeleri)* | | |
 | `SETUP_COMPLETE=true` tarihi | | |
