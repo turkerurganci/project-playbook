@@ -46,7 +46,13 @@ Test:
 Disable (revert to default .git/hooks/):
   git config --unset core.hooksPath
 
+Self-tests (run after changing a hook):
+  bash scripts/git-hooks/test-pre-commit.sh
+  bash scripts/git-hooks/test-pre-push.sh
+
 Optional overrides: create scripts/git-hooks/hooks.config, e.g.
   PB_PROTECTED_BRANCHES="main develop"
   PB_TASK_BRANCH_PREFIX="task/"
+  PB_STACK_CARVEOUTS="ef-migration"
+These settings are read from hooks.config only, never from the environment.
 EOF

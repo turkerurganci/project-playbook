@@ -26,7 +26,7 @@ concurrency:
 jobs:
   publish:
     name: Publish artifacts
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       # SETUP.md §4: registry login / auth adimlarini buraya ekleyin.

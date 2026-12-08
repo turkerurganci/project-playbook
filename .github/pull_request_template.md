@@ -42,13 +42,16 @@ PR kurallari (00 §D.4):
 - [ ] CI run **tamamlandi** ve `success`
 - [ ] Repo memory'de TXX satiri var
 - [ ] Rapor + status commit'lendi (merge ONCESI)
+- [ ] Ortak belgelere satir eklenmedi (degisiklik gunlugu, ortak tablo, sayac, tracker'in "son guncelleme" satiri); task kaydi task'in parca dosyasinda — ortak ozeti faz kapisi ya da birlestiren taraf derler
+- [ ] PR'in hedef dali `main`; PR'in bas commit'i dalin ucunu gosteriyor (gostermiyorsa PR kapatilip yeniden acilir)
 
 ## Validator Durumu
 - [ ] Validator PASS
 - Rapor: `Docs/TASK_REPORTS/TXX_REPORT.md`
 
 ## Ertelenen / Follow-up
-<!-- Ertelenen her kalem Docs/DEFERRED_BACKLOG.md'ye YAZILIR.
+<!-- Ertelenen her kalem task'in parca dosyasina (Docs/DEFERRED_BACKLOG.d/<TXX>.md) YAZILIR;
+     DEFERRED_BACKLOG.md tablosuna task PR'i satir eklemez, faz kapisi derler.
      Yazilmayan is ertelenmis sayilmaz. -->
 
 ## Notlar

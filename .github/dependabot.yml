@@ -1,0 +1,23 @@
+version: 2
+
+# Bagimlilik guncelleme onerileri. Surumler sabittir (ci.yml runner imaji,
+# action major surumleri, Dockerfile taban imajlari etiket + ozet); sabit surum
+# eskir, bu dosya yukseltmeyi PR olarak onerir. Oneriler siradan PR
+# kurallarindan gecer (CI Gate, dogrulama).
+#
+# SETUP.md §4: yiginin paket ekosistemi asagiya eklenir (ornek: npm, nuget,
+# pip, gomod, cargo, docker). Kilit dosyasi kullanan ekosistemde kilit dosyasi
+# ayni PR'da guncel olmalidir.
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  # Ornek (yigina gore acilir):
+  # - package-ecosystem: docker
+  #   directory: /
+  #   schedule:
+  #     interval: weekly
+  #   open-pull-requests-limit: 5

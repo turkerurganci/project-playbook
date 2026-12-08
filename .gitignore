@@ -8,9 +8,16 @@ _archaeology/
 .env
 .env.*
 !.env.example
+.netrc
 
 # Projeye özgü sır dosyası desenleri SETUP §2'de buraya eklenir
 # (ör. sertifika/anahtar dosyaları, sağlayıcıya özgü kimlik dosyaları).
+# Örnek (yığına göre seçilir):
+#   secrets/  **/secrets/  *.pem  *.key  *.pfx  *.p12  *.keystore
+#   *credentials*.json  *service-account*.json
+# Windows klasör adlarını büyük/küçük harf ayırmadan eşler: `secrets/` deseni
+# `Secrets/` adlı bir KOD klasörünü de yok sayar. Kod klasörlerine bu adı verme
+# (ör. `FileSecrets/`), yoksa yeni dosyalar sessizce repoya girmez.
 
 # --- Editör / OS -------------------------------------------------------------
 .DS_Store
@@ -28,3 +35,9 @@ Thumbs.db
 # --- Projeye özgü -----------------------------------------------------------
 # Bağımlılık klasörleri, derleme çıktısı, log/coverage/test sonucu ve IDE
 # artifact'ları SETUP §2'de buraya eklenir — yığına bağlıdır.
+# Paket kilit dosyaları (package-lock.json, packages.lock.json, poetry.lock …)
+# yok sayılmaz: repoda durur, bağımlılık sürümünü sabitler.
+
+# --- Playbook betikleri -----------------------------------------------------
+# scripts/ altındaki Python tarama betiklerinin önbelleği.
+__pycache__/
