@@ -104,6 +104,8 @@ Yetkilendirmesi olan her sistem ilk deploy'da aynı duvara çarpar: *"sistem aç
 ### I.2 Boot reçetesi
 
 > **Ne yazılır:** Adım adım, ikinci bir kişinin tekrarlayabileceği açıklıkta. "Bilinen" adımlar da yazılır.
+>
+> **Tekrarlanabilirlik şartı:** reçetenin kullandığı her imaj ve araç (uygulama imajları, yardımcı araç imajları, indirilen ikililer) sürüm etiketi **ve** özetle sabitlenir; `latest` ya da kayan etiket yoktur (`scripts/ci/check-image-pins.sh`). Reçetenin ikinci koşusu aynı imajları getirmelidir; kayan etiketle ikinci koşu başka bir sistemi sınar.
 
 ### I.3 Prova sonucu
 

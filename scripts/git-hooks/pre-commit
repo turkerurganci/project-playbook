@@ -9,6 +9,46 @@
 # Layer 2 (content) — staged content contains a private key block, or assigns
 #                     a real-looking value to a known secret key name
 #
+#                     A line counts as an assignment only when the key name
+#                     sits LEFT of the first = or : and the left side looks
+#                     like a key (at most two prefix words, then one
+#                     identifier). Prose that merely mentions the word is
+#                     not an assignment.
+#
+#                     Narrow carve-outs, nothing else:
+#                     1. Generated package lock files (packages.lock.json,
+#                        package-lock.json, yarn.lock, pnpm-lock.yaml,
+#                        Cargo.lock, poetry.lock) skip the assignment check.
+#                        Layer 1 and the private key check still apply.
+#                     2. In source code files (.cs .ts .tsx .js .jsx .py .go
+#                        .rb .php .java .kt .rs .swift .razor .cshtml) a line is
+#                        not a candidate when its right side (trailing ; , ) {
+#                        and blanks trimmed) is ENTIRELY one of: a single
+#                        identifier or dotted chain (CancellationToken,
+#                        builder.ConnectionString), nameof(<chain>), null,
+#                        default, default(<type>), or a placeholder. Anything
+#                        with a quote, bracket, operator or digit start is
+#                        still checked.
+#                        Known limit: `Token = AKIAEXAMPLEKEY123` (bare
+#                        identifier) passes in source code.
+#                     3. In shell scripts (.sh) a line is not a
+#                        candidate when its right side is ENTIRELY one expansion
+#                        that reads the value from elsewhere ($(cat <path>),
+#                        $NAME, ${NAME}; the cat path starts with /, $NAME/ or
+#                        ${NAME}/), or when the key ends in _FILE and the
+#                        value is an absolute path. Text around the expansion,
+#                        $(echo <value>), $(cat <bare word>), relative paths
+#                        and a lone $NAME as the cat path are still checked.
+#                     4. Stack-specific carve-outs are OFF by default and are
+#                        switched on by name in hooks.config only
+#                        (PB_STACK_CARVEOUTS). Today: "ef-migration" (.NET EF
+#                        Core migration column constructors, .cs files).
+#
+#                     Closed gap: a shell option that passes an environment
+#                     variable (-e, --env, --env=) does not hide the key; the
+#                     option is stripped and every such option on the line is
+#                     checked on its own.
+#
 # Deliberately generic: no domain- or vendor-specific patterns. Project
 # specifics go in scripts/git-hooks/hooks.config, not here.
 #
@@ -17,12 +57,16 @@
 set -uo pipefail
 
 HOOK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Settings that loosen the guard are read from hooks.config only: an
+# environment variable on the command line must not switch a carve-out on.
+unset PB_STACK_CARVEOUTS
 # shellcheck disable=SC1091
 [ -f "$HOOK_DIR/hooks.config" ] && . "$HOOK_DIR/hooks.config"
+STACK_CARVEOUTS=" ${PB_STACK_CARVEOUTS:-} "
 
 # Paths that must never be committed. Extend via hooks.config.
 SECRET_PATHS="${PB_SECRET_PATHS:-}"
-DEFAULT_SECRET_PATHS='(^|/)\.env($|\.)|(^|/)secrets/|\.pem$|\.p12$|\.pfx$|\.keystore$|(^|/)id_rsa($|\.)|(^|/)id_ed25519($|\.)'
+DEFAULT_SECRET_PATHS='(^|/)\.env($|\.)|(^|/)\.netrc$|(^|/)secrets/|\.pem$|\.p12$|\.pfx$|\.keystore$|(^|/)id_rsa($|\.)|(^|/)id_ed25519($|\.)'
 
 # Key names whose assignment to a real value is blocked. Extend via hooks.config.
 SECRET_KEYS="${PB_SECRET_KEYS:-}"
@@ -75,12 +119,105 @@ done <<< "$STAGED"
 KEY_RE="$DEFAULT_SECRET_KEYS"
 [ -n "$SECRET_KEYS" ] && KEY_RE="($DEFAULT_SECRET_KEYS|$SECRET_KEYS)"
 
+# is_secret_assignment <candidate>: 0 when the candidate assigns a real value to
+# a secret key name, 1 otherwise. Reads $path and $is_code of the file in hand.
+is_secret_assignment() {
+  local body="$1" lhs value v_loose v_strict v_noq v_sh ID CHAIN EFARG MULTI SH_NAME SH_PATH SH_EXPANSION
+  # The key name must sit on the LEFT of the first = or : — that is what an
+  # assignment looks like (API_KEY=..., "token": ..., password: ...). Prose
+  # that merely mentions the word after a label ("Issue: ... token ...")
+  # is not an assignment; flagging it trains the workaround of hiding text
+  # in blockquotes, which is a bypass habit.
+  lhs="${body%%[=:]*}"
+  [ "$lhs" != "$body" ] || return 1
+  echo "$lhs" | grep -qiE "$KEY_RE" || return 1
+  # The left side must look like a key: at most two prefix words (export, const ...)
+  # and then one identifier. A sentence or a URL path that merely contains the word
+  # ("POST /api/get-token: ...") is prose, not an assignment.
+  echo "$lhs" | grep -qE "^[[:space:]]*([\"']?[A-Za-z]+[\"']?[[:space:]]+){0,2}[\"']?[]A-Za-z0-9_.[-]+[\"']?[[:space:]]*\$" || return 1
+  # Grab whatever is on the right-hand side of = or :
+  value="$(echo "$body" | sed -E 's/^[^=:]*[=:][[:space:]]*//')"
+  MULTI=0
+  if [ "$is_code" = "1" ]; then
+    # Narrow carve-out: the whole right side is an identifier, dotted chain,
+    # nameof(chain), null, default, default(Type) or a placeholder -- not a
+    # literal.
+    ID='[A-Za-z_][A-Za-z0-9_]*'
+    CHAIN="$ID(\\.$ID)*"
+    v_loose="$(echo "$value" | sed -E 's/[;,){[:space:]]*$//')"
+    v_strict="$(echo "$value" | sed -E 's/[;,{[:space:]]*$//')"
+    echo "$v_loose" | grep -qE "^$CHAIN\$" && return 1
+    # Placeholder carve-out applies to a single literal only: a concatenation,
+    # list or several quoted parts ("<" + secret + ">") is still checked.
+    MULTI=0
+    echo "$v_loose" | grep -qE '[+,=]|(["'"'"'].*){3}' && MULTI=1
+    if [ "$MULTI" = "0" ]; then
+      echo "$v_loose" | grep -qiE "$PLACEHOLDER" && return 1
+    fi
+    echo "$v_strict" | grep -qE "^(nameof\\($CHAIN\\)|default\\($CHAIN\\))\$" && return 1
+    # Stack-specific carve-out "ef-migration" (on only when hooks.config names
+    # it in PB_STACK_CARVEOUTS). EF Core migration column constructor
+    # (generated code, no value assigned):
+    # the right side is exactly table.Column<Type>(args). The only quoted
+    # string allowed is the value of the named argument type: "..." in PostgreSQL type-name form (lowercase letter
+    # first, then lowercase letters, digits, spaces; optional trailing
+    # "(digits, commas, spaces)"; no underscore, uppercase, hyphen); the
+    # other arguments are literal-free named values (nullable, maxLength,
+    # precision, scale, unicode, fixedLength). Any other quoted string,
+    # positional literal, concatenation or second call keeps the normal
+    # rule. The call must close on the same line (open multi-line form is
+    # not exempt: its continuation lines would go unchecked). .cs only.
+    case "$STACK_CARVEOUTS|$path" in
+      *" ef-migration "*"|"*.cs)
+        v_noq="$(echo "$value" | sed -E 's/([(,][[:space:]]*)type:[[:space:]]*"[a-z][a-z0-9 ]*(\([0-9, ]+\))?"/\1type: T/g; s/[[:space:]]+$//')"
+        EFARG='[[:space:]]*(type|nullable|maxLength|precision|scale|unicode|fixedLength)[[:space:]]*:[[:space:]]*[A-Za-z0-9_.]+[[:space:]]*,?'
+        echo "$v_noq" | grep -qE "^table\\.Column<[A-Za-z0-9_.?]+>\\(($EFARG)*\\)[,;]?\$" && return 1
+        ;;
+    esac
+  fi
+  # Narrow carve-out 3, shell scripts only (.sh): the right side is ENTIRELY one expansion that reads the value from elsewhere -- $(cat <path>),
+  # $NAME or ${NAME} (the path STARTS with / or $NAME/ or ${NAME}/ and goes on with letters, digits and . _ / - plus $NAME / ${NAME} parts, in one pair of double quotes or none; a bare word, a relative path and a lone $NAME path are not accepted) -- so the line holds no
+  # value; or the key ends in _FILE and the value is an absolute path (the path of a secret file, not the secret). Anything else on the right keeps the
+  # normal rule: $(echo <value>), a concatenation, text around the expansion, a command with arguments, a relative path.
+  case "$path" in
+    *.sh)
+      SH_NAME='[A-Za-z_][A-Za-z0-9_]*'
+      SH_PATH='(/|\$'"$SH_NAME"'/|\$\{'"$SH_NAME"'\}/)([A-Za-z0-9_./-]|\$'"$SH_NAME"'|\$\{'"$SH_NAME"'\})*'
+      SH_EXPANSION='^(\$'"$SH_NAME"'|\$\{'"$SH_NAME"'\}|\$\(cat[[:space:]]+("'"$SH_PATH"'"|'"$SH_PATH"')\))$'
+      v_sh="$(echo "$value" | sed -E 's/[[:space:]\\]+$//; s/^"//; s/"$//')"
+      echo "$v_sh" | grep -qE "$SH_EXPANSION" && return 1
+      if echo "$lhs" | grep -qE '_FILE["'"'"']?[[:space:]]*$' && echo "$v_sh" | grep -qE '^/[A-Za-z0-9_./-]+$'; then
+        return 1
+      fi
+      ;;
+  esac
+  # In source code a multi-part right side never counts as a placeholder.
+  if [ "${MULTI:-0}" = "0" ]; then
+    echo "$value" | grep -qiE "$PLACEHOLDER" && return 1
+  fi
+  # Ignore prose/markdown and code that merely names the key.
+  echo "$body" | grep -qE '^[[:space:]]*(#|//|\*|>|\|)' && return 1
+  [ "${#value}" -lt 8 ] && return 1
+  return 0
+}
+
 while IFS= read -r path; do
   [ -n "$path" ] || continue
   case "$path" in
     *.env.example|*.env.sample) continue ;;
     # This hook itself and its docs describe the patterns on purpose.
     scripts/git-hooks/pre-commit|scripts/git-hooks/README.md) continue ;;
+  esac
+  # Generated package lock files hold names and hashes, never authored secrets.
+  # (Layer 1 path check and the private key block check do not skip them.)
+  is_lock=0
+  case "$path" in
+    packages.lock.json|*/packages.lock.json|package-lock.json|*/package-lock.json|yarn.lock|*/yarn.lock|pnpm-lock.yaml|*/pnpm-lock.yaml|Cargo.lock|*/Cargo.lock|poetry.lock|*/poetry.lock) is_lock=1 ;;
+  esac
+  # Narrow identifier carve-out applies to source code files only.
+  is_code=0
+  case "$path" in
+    *.cs|*.ts|*.tsx|*.js|*.jsx|*.py|*.go|*.rb|*.php|*.java|*.kt|*.rs|*.swift|*.razor|*.cshtml) is_code=1 ;;
   esac
   # Only added lines, and skip binaries.
   added="$(git diff --cached -U0 -- "$path" 2>/dev/null | grep -E '^\+[^+]' || true)"
@@ -90,18 +227,43 @@ while IFS= read -r path; do
     add_finding "icerik: $path — private key blogu" "private-key:$path"
   fi
 
+  [ "$is_lock" = "1" ] && continue
+
+  # Pre-filter in one pass: strip the single leading "+" and keep only lines that
+  # mention a key name. Spawning grep per added line is very slow on Windows
+  # (a 7600-line migration took minutes); the loop below sees only candidates.
+  candidates="$(echo "$added" | sed 's/^+//' | grep -iE "$KEY_RE" || true)"
+  [ -n "$candidates" ] || continue
+
   while IFS= read -r line; do
-    body="${line#+}"
-    echo "$body" | grep -qiE "$KEY_RE" || continue
-    # Grab whatever is on the right-hand side of = or :
-    value="$(echo "$body" | sed -E 's/^[^=:]*[=:][[:space:]]*//')"
-    echo "$value" | grep -qiE "$PLACEHOLDER" && continue
-    # Ignore prose/markdown and code that merely names the key.
-    echo "$body" | grep -qE '^[[:space:]]*(#|//|\*|>|\|)' && continue
-    [ "${#value}" -lt 8 ] && continue
-    add_finding "icerik: $path — sir anahtarina gercek deger atamasi: $(echo "$body" | cut -c1-60)" "anahtar-atamasi:$path"
+    # A shell option that passes an environment variable (-e "KEY=value",
+    # -e KEY=value, --env "KEY=value", --env=KEY=value) is an assignment too:
+    # strip the option so the key-shape check below sees the key (otherwise
+    # the option word in front of the key fails the key-shape check and a
+    # real value passes).
+    # Every such option on the line is its own candidate, not only the one at
+    # the start: a second option on the same line (-e A=x -e API_KEY=...) and
+    # an option inside a one-line command (docker run --rm -e "KEY=..." img)
+    # are checked too. The candidate is the option's one shell word
+    # (bare, quoted, or bare with quoted parts), so the next option or the
+    # image name is not read as part of the value. The whole line, with a
+    # leading option stripped, stays the first candidate as before.
+    # A prose/markdown or comment line is skipped as a whole, options included.
+    echo "$line" | grep -qE '^[[:space:]]*(#|//|\*|>|\|)' && continue
+    first="$(printf '%s' "$line" | sed -E 's/^([[:space:]]*)(-e|--env)([[:space:]]+|=)/\1/')"
+    options="$(printf '%s\n' "$line" | grep -oE "(^|[[:space:]])(-e|--env)([[:space:]]+|=)([^[:space:]\"']|\"[^\"]*\"|'[^']*')+" | sed -E 's/^[[:space:]]*(-e|--env)([[:space:]]+|=)//' || true)"
+    caught=0
+    while IFS= read -r body; do
+      [ -n "$body" ] || continue
+      if is_secret_assignment "$body"; then
+        caught=1
+        break
+      fi
+    done <<< "$first"$'\n'"$options"
+    [ "$caught" = "1" ] || continue
+    add_finding "icerik: $path — sir anahtarina gercek deger atamasi: $(echo "$line" | cut -c1-60)" "anahtar-atamasi:$path"
     break
-  done <<< "$added"
+  done <<< "$candidates"
 done <<< "$STAGED"
 
 [ -n "$FINDINGS" ] || exit 0

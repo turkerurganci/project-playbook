@@ -1,0 +1,157 @@
+{
+  "_comment": "Single source of the sub-agent rules. Every guard under ~/.claude/hooks reads this file; a rule change is made here only. Project lists start empty: add a project to enable the matching guard for it.",
+  "tags": {
+    "yonetici": {
+      "models": ["opus"],
+      "efforts": ["medium", "high"],
+      "requiresHelperMode": true,
+      "description": "Yonetici yardimci: yonetici isinin tamami; yalniz ana oturum acar, ayni anda tek. Yalniz helperMode acikken."
+    },
+    "arama": {
+      "models": ["haiku"],
+      "efforts": ["low"],
+      "description": "Arama, yer bulma, liste cikarma (Explore)"
+    },
+    "mekanik": {
+      "models": ["haiku"],
+      "efforts": ["low", "medium"],
+      "description": "Cok adimli ama karar gerektirmeyen mekanik is: saymak, listelemek, var/yok taramasi, worktree/dal temizligi, run ID toplama. Tek komutla bitecekse ajan acma."
+    },
+    "ozet": {
+      "models": ["sonnet"],
+      "efforts": ["low", "medium"],
+      "description": "Ozet, derleme, mekanik duzenleme, taslak"
+    },
+    "inceleme": {
+      "models": ["opus"],
+      "efforts": ["high"],
+      "description": "Inceleme, plan, zor hata teshisi"
+    },
+    "dogrulama": {
+      "models": ["opus"],
+      "efforts": ["high"],
+      "description": "Bagimsiz dogrulama",
+      "promptMustNotContain": ["hedefli"]
+    },
+    "yeniden-dogrulama": {
+      "models": ["opus"],
+      "efforts": ["high"],
+      "description": "FAIL sonrasi yeniden dogrulama — gorevin TAMAMI bastan (hedefli kapsam yok)",
+      "promptMustNotContain": ["hedefli"]
+    },
+    "dogrulama-orta": {
+      "models": ["opus"],
+      "efforts": ["medium"],
+      "description": "Para disi task'in bagimsiz dogrulamasi, orta efor (para task'inda helper-guard engeller)",
+      "promptMustNotContain": ["hedefli"]
+    },
+    "yeniden-dogrulama-orta": {
+      "models": ["opus"],
+      "efforts": ["medium"],
+      "description": "Para disi task'in FAIL sonrasi TAM yeniden dogrulamasi, orta efor",
+      "promptMustNotContain": ["hedefli"]
+    },
+    "yapim-para": {
+      "models": ["opus"],
+      "efforts": ["high"],
+      "description": "Para gonderen/imzalayan/tutar hesaplayan/odeme izleyen kod yapimi ya da duzeltmesi",
+      "noCiWatch": true
+    },
+    "yapim": {
+      "models": ["opus", "sonnet"],
+      "efforts": ["medium"],
+      "description": "Para/guvenlik disi yapim ya da duzeltme",
+      "noCiWatch": true
+    },
+    "kapanis": {
+      "models": ["sonnet"],
+      "efforts": ["low", "medium"],
+      "description": "Kapanis, main birlestirme, belge/kayit isi (para kodu degismez)",
+      "noCiWatch": true
+    },
+    "kapanis-para": {
+      "models": ["opus"],
+      "efforts": ["medium"],
+      "description": "Para kodu degistiren kapanis",
+      "noCiWatch": true
+    },
+    "fork": {
+      "models": [],
+      "efforts": [],
+      "description": "Yalniz sohbet baglami gereken is; dogrulama ASLA",
+      "forkOnly": true
+    }
+  },
+  "validationTags": ["dogrulama", "yeniden-dogrulama", "dogrulama-orta", "yeniden-dogrulama-orta"],
+  "maxPromptChars": 3500,
+  "ciWatchPatterns": [
+    "ye[sş]il(e)?\\s+(olana\\s+)?kadar\\s+(izle|bekle)",
+    "\\bCI\\S*\\s+(sonucunu\\s+)?(izle|bekle)([\\s.,;:)]|$)"
+  ],
+  "strongValidationPatterns": [
+    "ba[gğ][iı]ms[iı]z\\s+(yeniden\\s+)?do[gğ]rulama\\s+alt\\s+ajan",
+    "validation\\s+agent"
+  ],
+  "sendMessageMaxTranscriptBytes": 512000,
+  "_comment_context": "context-guard.js: a text file larger than readMaxBytesWithoutRange cannot be read without offset/limit nor dumped with a bare cat/Get-Content. Above subagentContextCapTokens a sub-agent may only use finishing tools (Write, Edit, contextCapAllowedCommands). merge-audit.js warns when a step opens more than verifierWarnPerStep verifiers.",
+  "readMaxBytesWithoutRange": 102400,
+  "subagentContextCapTokens": 400000,
+  "contextCapAllowedCommands": ["git", "gh", "cd", "echo", "printf", "tr", "wc", "pwd", "ls", "date", "grep", "sort", "uniq"],
+  "verifierWarnPerStep": 20,
+  "_comment_verifierMax": "helper-guard.js blocks the verifier call that would exceed verifierMaxPerStep for one step. Step = the open step of the helper work list (a worker taking over keeps the same counter), the single task id of the verifier description in the parallel task mode, otherwise the top-level agent. The main session is not counted. When the work list carries a top-level \"list_id\" field the key is 'step:<project>:<list_id>:<step>', so equally named steps of different periods do not share a counter.",
+  "verifierMaxPerStep": 20,
+  "_comment_helperMode": "Helper mode (single switch: helperMode.enabled, tools/switch.js). Off, or for a session whose project folder name (under ~/.claude/projects) is not in projects, the [yonetici] tag is rejected and helper-guard / helper-stop-guard do nothing. stateDir holds the work list, the progress note and the stop record. repos: GitHub repositories (owner/name) whose merges tools/helper-check.js audits.",
+  "helperMode": {
+    "enabled": false,
+    "projects": [],
+    "helperTag": "yonetici",
+    "stateDir": "~/.claude/helper-state/default",
+    "staleMinutes": 15,
+    "stopBlockMax": 2,
+    "stopReasons": ["full", "question", "review", "done"],
+    "repos": []
+  },
+  "tagContextCaps": {
+    "yonetici": 400000
+  },
+  "_comment_crGuard": "cr-guard.js reports a CR (\\r) in a file just written, only under crGuardProjects (repositories that use LF). crGuardSkipExt: extensions where CRLF is legitimate. Binary files, .git and node_modules are skipped.",
+  "crGuardProjects": [],
+  "crGuardSkipExt": [".bat", ".cmd", ".ps1"],
+  "_comment_playbookCandidate": "playbook-candidate-guard.js: when a watched rule file changes and the candidate list was not updated within windowMin minutes, the tool gets feedback (exit 2): a process improvement goes to the candidate list in the same turn; the phase gate moves the list to the playbook feedback file.",
+  "playbookCandidate": {
+    "watch": [],
+    "candidateFile": "",
+    "windowMin": 15
+  },
+  "_comment_parallelTasks": "Parallel tasks within a phase (helper-guard.js rule 6, parallel-watch.js, tools/ready-tasks.js). Only for the projects listed and only while the work list id starts with listIdPrefix. A worker (workerTags, single task id in the description) is opened only for a ready task (dependencies done on origin/main) and while a slot is free (cap), with isolation: worktree; while a slot is free and a task is ready the helper cannot open a verifier. requiredPrompt: phrases every task worker prompt must carry. lightValidationTags: medium-effort verifier tags, refused for a task opened with yapim-para. repoDir/repo: local clone and GitHub name watched by parallel-watch.js; after a successful merge merge-audit.js fast-forwards the local main of repoDir.",
+  "parallelTasks": {
+    "enabled": false,
+    "projects": [],
+    "cap": 4,
+    "repoDir": "",
+    "repo": "",
+    "workerTags": ["yapim", "yapim-para"],
+    "listIdPrefix": "impl",
+    "requiredPrompt": ["öz denetim"],
+    "lightValidationTags": ["dogrulama-orta", "yeniden-dogrulama-orta"],
+    "plan": "Docs/11_IMPLEMENTATION_PLAN.md",
+    "tracker": "Docs/IMPLEMENTATION_STATUS.md",
+    "backlog": "Docs/DEFERRED_BACKLOG.md",
+    "fetchEverySec": 60
+  },
+  "_comment_gitGuard": "command-guard.js: an environment variable starting with gitGuardEnvPrefix set in command position bypasses the repository git hooks and is refused, like -c core.hooksPath and --no-verify.",
+  "gitGuardEnvPrefix": "PB_",
+  "checklist": [
+    "Model secimi: karar/bulgu yoksa en ucuz model — tek komutluk is ajansiz; mekanik cok adimli is [mekanik] Haiku; arama [arama] Haiku; metin/kapanis Sonnet; Opus yalniz para yapimi, inceleme ve dogrulama.",
+    "Her Agent cagrisinda description bir etiketle baslar: [arama] [mekanik] [ozet] [inceleme] [dogrulama] [yeniden-dogrulama] [dogrulama-orta] [yeniden-dogrulama-orta] [yapim-para] [yapim] [kapanis] [kapanis-para] [fork]; model+effort etikete uyar (bekci zorlar). Para mi emin degilsen para etiketi.",
+    "Kapanis / main birlestirme / belge-kayit isi Sonnet ([kapanis]); para kodu degisiyorsa [kapanis-para].",
+    "Bitmis ve gecmisi buyuk (> 500 KB) ajana SendMessage YOK; kisa talimatla yeni ajan ac (bekci zorlar).",
+    "Yapim/kapanis ajani push edip biter; dal CI'ini yonetici izler. 'gh run watch' yasak (bekci zorlar).",
+    "Yonetici yardimci duzeni (helperMode acikken, yalniz listedeki projede): yoneticinin isi [yonetici] alt ajanindadir; yalniz ana oturum acar, ayni anda tek; yardimci her seyi on planda yapar (komut < 170 sn); yalniz yardimci ve ana oturum merge eder; devirde ana oturum ~/.claude/hooks/tools/helper-check.js --session <id> kosar, SORUN varsa yeni yardimci acmaz (bekci zorlar; tek dugme: tools/switch.js).",
+    "FAIL sonrasi yeniden dogrulama TAM yapilir ([yeniden-dogrulama]; hedefli kapsam yasak).",
+    "Ajan talimati <= 3500 karakter; test ciktisi ozet satiri, buyuk belgeler grep + satir araligi (bekci zorlar).",
+    "Kabukta heredoc, here-string, `python -c` / `node -e` yasak (commit/PR metni disinda): betigi Write ile dosyaya yaz, dosyadan calistir (bekci zorlar).",
+    "Her merge sonrasi denetim ozeti (bekci) maliyet gunlugune yazilir.",
+    "Faz ici paralel task (yalniz parallelTasks.projects, is listesi list_id degeri listIdPrefix ile baslar): yardimci hazir task'larin hepsini (en cok cap) ayni mesajda, her biri isolation: worktree ile baslatir; bos yer ve hazir task varken dogrulama acamaz (bekci zorlar; liste: node ~/.claude/hooks/tools/ready-tasks.js)."
+  ]
+}

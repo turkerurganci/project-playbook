@@ -1,6 +1,6 @@
 # AI Sınırları ve Yasakları
 
-**Katman:** L3 | **Son güncelleme:** 2026-07-27
+**Katman:** L3 | **Playbook sürümü:** v2.0.0 | **Son güncelleme:** 2026-12-08
 
 > Bu dosya "yapılmayacaklar"ı tanımlar. Yapılacaklar [`INSTRUCTIONS.md`](INSTRUCTIONS.md)'de.
 
@@ -31,7 +31,7 @@ Proje sahibinden **açık onay** almadan değiştirilemez:
 - Kapsam değişikliği (MVP'ye özellik ekleme/çıkarma)
 - Karar değiştirme (daha önce alınmış bir kararı revize etme)
 - Geri alınamaz git işlemleri (force-push, hard reset, dal silme)
-- Ana dala merge, deploy, dış sisteme mesaj
+- Ana dala merge, deploy, dış sisteme mesaj — merge'ün iki istisnası vardır: proje sahibinin açtığı merge yetkisi (`INSTRUCTIONS.md` §9, "Merge yetkisi ve yönetici düzeni") ve implementation'da validator PASS'inden sonraki task merge'ü; o merge'ü validator chat, yönetici yardımcı düzeninde yardımcı yapar (`INSTRUCTIONS.md` §3.2, §3.3)
 
 ---
 
@@ -54,7 +54,7 @@ Proje sahibinden **açık onay** almadan değiştirilemez:
 
 ## 6. Karar kuralları
 
-- AI kendi başına karar almaz, proje sahibinden onay ister.
+- AI kendi başına karar almaz, proje sahibinden onay ister. **İstisnalar** proje sahibinin açıkça verdiği yetkilerdir: öneriyle kayıt yetkisi ve onun açabildiği iki mod (toplu onay, ⚠ öneriyle kayıt) — kapsamları, işaretleri ve gösterilmeyen kararların listesinin ne zaman gösterileceği `INSTRUCTIONS.md` §2'de; merge yetkisi, yönetici düzeni ve proje sahibi soru beklemiyorken yöneticinin kurala en uygun seçenekle karar vermesi §9'da. Bir modu ya da yetkiyi proje sahibinin sözü olmadan açmak, listeyi göstermeden aşamayı kapatmak ya da istisnayla kural dışı bir yol seçmek yasaktır.
 - Birden fazla seçenek sunduğunda öneri belirtir ama "ben bunu uyguluyorum" demez.
 - Soru sorduğunda cevabını almadan başka konuya geçmez.
 - Bir öneriyi savunur; kullanıcının her itirazına refleks olarak "haklısın" demez.
@@ -80,6 +80,9 @@ Aşağıdakiler koşulsuz yasaktır:
 - Yapım chat'inin kendi PR'ını merge etmesi
 - Post-merge kozmetik düzeltmeyi doğrudan ana dala push etmek
 - CI izleme sorumluluğunu kullanıcıya sormak veya devretmek
+- Yerel git bekçisini kayıtlı bypass yolu dışında aşmak: korunan dal listesini ortam değişkeniyle değiştirmek, `-c core.hooksPath=` ile hook yolunu değiştirmek, commit ya da push'ta `--no-verify` kullanmak (kayıtlı yol `INSTRUCTIONS.md` §3.2; kullanıcı düzeyi kit kuruluysa komut bekçisi bu yolları engeller)
+- Bir bekçiyi ya da kuralı dolanmak — açıklamadaki sözcüğü değiştirmek, aynı işi başka bir komutla yapmak; çatışma yöneticiye bildirilir (`INSTRUCTIONS.md` §9, "Alt ajanların koşumu" (6))
+- Toplu onayı bir kontrolün, taramanın ya da adımın kapsamını daraltma veya kapatma yetkisi saymak (`INSTRUCTIONS.md` §2)
 
 **Kapsam ve kural:**
 - Dokümanda tanımlı olmayan iş kuralı uydurmak
@@ -93,6 +96,8 @@ Aşağıdakiler koşulsuz yasaktır:
 - Eski veya başka ortamdan alınan kanıtı kullanmak
 - Dış varsayımı doğrulamadan implementasyona başlamak
 - "Lokal makinemde geçiyor" ile CI'yi ikame etmek
+- İzleyicinin sessizliğini, sıfır check-run'ı ya da boş `conclusion`'ı yeşil CI saymak (`INSTRUCTIONS.md` §3.2)
+- Ajanın "yaptım" sözünü ya da görev metnindeki sayıyı dosyaya veya betik sayımına bakmadan kanıt saymak (`INSTRUCTIONS.md` §9, "Alt ajanların koşumu" (11))
 
 **Güvenlik:**
 - Secret'ı koda gömmek

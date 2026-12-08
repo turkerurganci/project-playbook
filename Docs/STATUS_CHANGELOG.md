@@ -6,6 +6,8 @@
 > Status dosyasının "son güncelleme" bloğu bir sonraki güncellemeye yer açarken **eski giriş buraya taşınır** — status dosyasında birikmez.
 >
 > **Sıra:** En yeni giriş en üstte.
+>
+> **Parçalar:** Task, düzeltme ve doğrulama commit'leri bu dosyaya dokunmaz; girişlerini [`STATUS_CHANGELOG.d/<TXX>.md`](STATUS_CHANGELOG.d/README.md) parçasına yazar. Faz kapısı kayıt PR'ı ve chore/kayıt PR'ı parçaları tarih sırasıyla buraya aktarır ve parça dosyalarını siler. Parçadaki hafıza bölümü buraya girmez, hafıza arşivine taşınır.
 
 ---
 

@@ -1,6 +1,6 @@
 # SETUP — 0. Gün Kurulum Checklist'i
 
-**Playbook sürümü:** v1.1.0
+**Playbook sürümü:** v2.0.0 · **Son güncelleme:** 2026-12-08
 
 > Bu template "Use this template" ile klonlandıktan sonra **bir kez** işletilir.
 > Doldurulan her parametre kalıcıdır; değiştirilmesi rejim değişikliğidir ve proje sahibi onayı gerektirir (GUARDRAILS §2).
@@ -71,7 +71,10 @@
   - `CONTRACT_TEST_CMD` *(yoksa `NOT_APPLICABLE`)*
   - `MIGRATION_DRYRUN_CMD` *(yoksa `NOT_APPLICABLE`)*
   - `PACKAGE_BUILD_CMD` *(yoksa `NOT_APPLICABLE`)*
-  - `E2E_CMD` *(uçtan uca faza kadar boş kalabilir)*
+  - `E2E_CMD` *(geniş E2E, advisory; uçtan uca faza kadar boş kalabilir)*
+  - `E2E_MAIN_CMD` *(ana akışın dar tarayıcı testi, **bloklayıcı**; E2E katmanı henüz kurulmadıysa **`PENDING`** yazılır — boş bırakılmaz, boş değer `SETUP_COMPLETE=true` iken CI'ı FAIL eder. `PENDING` yalnız bu anahtar için tanımlıdır: CI yüksek sesle uyarır ve adımı geçer; E2E katmanını kuran task onu gerçek komutla değiştirir; faz kapısı `PENDING`'i her kapıda açık risk olarak yazar, son fazın kapısında hâlâ `PENDING` ise kapı FAIL (`skills/gate-check`). Tarayıcı arayüzü yoksa `NOT_APPLICABLE` — `Docs/CI_CD_SETUP.md` §1, "E2E ana akış bloklayıcıdır" paragrafı)*
+- [ ] İmaj üreten projede `PACKAGE_BUILD_CMD` imaj sabitleme denetimiyle başlar; örnek: `PACKAGE_BUILD_CMD=bash scripts/ci/check-image-pins.sh && <imaj derleme komutu>` (`scripts/ci/README.md`)
+- [ ] `.github/dependabot.yml`'e yığının paket ekosistemi eklendi (ör. `npm`, `nuget`, `pip`, `docker`); şablon yalnız `github-actions` ile gelir
 - [ ] `.github/workflows/ci.yml` içindeki her job'a **runtime kurulum adımları** eklendi (dil/SDK kurulumu, bağımlılık cache'i)
 - [ ] Yayınlanacak artifact **yoksa** `.github/workflows/publish.yml` **silindi**; varsa `PUBLISH_CMD` ve auth adımları dolduruldu
 - [ ] Pipeline en az bir kez PR üzerinde çalıştırıldı ve yeşil
@@ -91,10 +94,24 @@
       ```
 - [ ] Layer 1 test edildi: `git push origin main` → **bloklanmalı**
 - [ ] commit-msg test edildi: `task/T99-test` dalında `git commit -m "T01: x"` → **bloklanmalı**
-- [ ] **Sır guard'ı test edildi:** içinde `API_KEY=sk_live_abcdef123456` olan bir dosyayı stage'leyip commit → **bloklanmalı**
+- [ ] **Sır guard'ı test edildi:** aşağıdaki satırı içeren bir dosyayı stage'leyip commit → **bloklanmalı**
+
+      > API_KEY=sk_live_abcdef123456
+
+      > **Sahte değer neden onay kutusunda değil.** Değer onay kutusunun satırında dursaydı, kutuyu işaretlemek o satırı değiştirir ve staged diff sahte sırrı içerirdi; sır guard'ı bu dosyanın `chore: setup` commit'ini bloklardı. Alıntı satırları guard'ın yorum-atlama kuralına girer; talimat somut değerini korur, guard zayıflamaz, `BYPASS_LOG` temiz kalır.
 - [ ] Varsayılanlar değiştirilecekse `scripts/git-hooks/hooks.config` oluşturuldu
-      (`PB_PROTECTED_BRANCHES`, `PB_TASK_BRANCH_PREFIX`, `PB_SECRET_PATHS`, `PB_SECRET_KEYS`)
+      (`PB_PROTECTED_BRANCHES`, `PB_TASK_BRANCH_PREFIX`, `PB_SECRET_PATHS`, `PB_SECRET_KEYS`, `PB_STACK_CARVEOUTS`)
+
+      > `PB_STACK_CARVEOUTS` yığına özgü sır bekçisi istisnalarını adıyla açar (ör. `ef-migration`, yalnız .NET EF Core göç dosyası üreten projede); varsayılan kapalıdır, ortam değişkeniyle açılamaz (`scripts/git-hooks/README.md`).
+
+      > `PB_SECRET_PATHS` bir **muafiyet** listesi değil, **ek engel** listesidir: oraya yazılan yol desenleri commit'te her zaman bloklanır. Guard'ın yanlış alarmını susturmak için kullanılamaz.
 - [ ] **Onboarding notu:** Her yeni klonda `install.sh` çalıştırılmalı — hook kurulmamış bir klonda bu koruma **yoktur**
+
+**Kullanıcı düzeyi kit (makine başına bir kez):** Playbook'un engelleyici ajan bekçileri (alt ajan modeli, heredoc yasağı, büyük dosya ve bağlam sınırı, git bekçisini atlatma, yönetici yardımcı düzeni) depoda değil makinede, `~/.claude` altında yaşar (00 §A.4, §F.2). Kit kurulu olmayan makinede bu bekçiler **yoktur** ve bu gözlemlenemez.
+
+- [ ] Kitin bu makinede kurulu olup olmadığı kontrol edildi (kontrol yolu [`user-kit/README.md`](user-kit/README.md)'de)
+- [ ] **Kurulu değilse** `node user-kit/install.js` ile kuruldu (önce `--dry-run`); kurulumdan sonra `settings.hooks.json` parçası `~/.claude/settings.json`'a ve `user-kit/CLAUDE.md` genel kural parçası `~/.claude/CLAUDE.md`'ye eklendi, parçadaki isteğe bağlı tercihler seçildi; kuruluysa ve sürümü bu playbook'unkinden eskiyse aynı betikle güncellendi
+- [ ] Kitin ayar dosyasındaki proje listeleri **boş başlar**; bu proje yalnız kullanacağı düzenlerin listesine eklendi (ör. yönetici yardımcı düzeni, faz içi paralel task) — liste adları `user-kit/README.md`'de
 
 ---
 
@@ -104,7 +121,9 @@
 - [ ] Merge sonrası dal otomatik silinir
 - [ ] Fork PR'larının workflow çalıştırması kapalı
 - [ ] Yayınlama workflow'u varsa gerekli yazma izni verildi
-- [ ] Gerekli secret'lar tanımlandı ve `Docs/CI_CD_SETUP.md` §3.2'ye yazıldı
+- [ ] Gerekli gizli değerler tanımlandı ve `Docs/CI_CD_SETUP.md` §3.2'ye yazıldı
+
+      > Bu satırda İngilizce terim bilinçli olarak kullanılmadı: sır guard'ı anahtar adlarını çıplak sözcük olarak eşleştirir ve `=`/`:` taşımayan satırın tamamını "değer" sayar; terimi taşıyan her eklenen satır (ör. kutusu işaretlenen bu satır) commit'te bloklanırdı. Alıntı satırları guard'ın yorum-atlama kuralına girer.
 
 ---
 
@@ -113,8 +132,13 @@
 - [ ] `CLAUDE.md` okundu — ajan giriş noktası doğru dosyaları işaret ediyor
 - [ ] `Docs/00_PROJECT_METHODOLOGY.md` proje sahibiyle birlikte gözden geçirildi
 - [ ] **İkinci AI erişim yöntemi belirlendi** ve aşağıdaki kayıt tablosuna yazıldı — script / web arayüzü / API. Kalite döngüsünün üç ayağından biri cross-review'dur (`00 §C.5`, *"üçü birbirinin yerine geçmez"*); yöntem atanmazsa ilk dokümanın kalite döngüsü **yarım** kalır.
+  - **Birincil yöntem** fiilen kullanılan yöntemdir — kâğıt üstünde seçilen değil. Kullanılan yöntem değişirse kayıt güncellenir.
+  - **Yedek yöntem** de yazılır; yalnız sağlık çağrısını (boş bir klasörde dosya okutma, model açıkça verilmiş) geçerse kullanılır.
+  - Kural (`00 §C.5`): model her çağrıda açıkça verilir, otomatik seçim yok; tur iki modele bölünmez — birincilin kullanım sınırı tur ortasında dolarsa tur yedekle **baştan** koşar; ana ajanın model ailesi ikinci model olamaz. İkinci model tek bir giriş betiğiyle çağrılır.
+  - İkinci modelin koşum biçimi **web aramasını kapatmaz**: yasal ya da güncel bilgiye dayanan iddiaları resmî kaynağa karşı doğrulayabilmelidir.
 - [ ] Paylaşılan ajan ayarları gözden geçirildi (`.claude/settings.json` izlenir; `settings.local.json` kişiseldir)
 - [ ] `Docs/PRODUCT_DISCOVERY_STATUS.md` açıldı, doküman durumu tablosu hazır
+- [ ] `Docs/PLAYBOOK_FEEDBACK.md` açıldı: başlıktaki proje adı ve "Son güncelleme" tarihi, kurulduğu playbook sürümü ve tamlık ağı komutlarındaki `<kurulum-commit>` / `<kurulum-tarihi>` yer tutucuları dolduruldu (`00 §K.1`)
 - [ ] İlk oturum `.claude/checklists/document-stage.md` ile başlatıldı (Aşama 1 — Product Discovery)
 - [ ] Bu dosyadaki tamamlanan maddeler commit'lendi (`chore: setup`)
 
@@ -124,15 +148,16 @@
 
 | # | Kontrol | Nasıl |
 |---|---|---|
-| 1 | CI yeşil ve **gerçekten bir şey çalıştırıyor** | PR açıp job loglarına bak — "adım atlandı" uyarısı kalmamalı |
-| 2 | `SETUP_COMPLETE=true` | `.github/ci-commands.env` |
+| 1 | CI yeşil ve **gerçekten bir şey çalıştırıyor** | PR açıp job loglarına bak — "adım atlandı" uyarısı kalmamalı. Tek istisna `E2E_MAIN_CMD=PENDING` uyarısı (E2E katmanı henüz yok, §4); bu durum kayıt tablosuna yazılır ve faz kapısı onu açık risk olarak izler |
+| 2 | `SETUP_COMPLETE=true` | `.github/ci-commands.env` — boş komut kalmadı; her anahtar gerçek komut, `NOT_APPLICABLE` ya da (yalnız `E2E_MAIN_CMD`) `PENDING` |
 | 3 | Hook'lar aktif | `git config core.hooksPath` |
 | 4 | Direct push bloklanıyor | `git push origin main` |
 | 5 | Guard job çalışıyor | Ana dala bir PR merge edip Actions'ta `0. Guard` sonucuna bak |
 | 6 | Sır guard'ı çalışıyor | Sahte bir `API_KEY=...` satırını stage'leyip commit dene → bloklanmalı |
 | 7 | **Kurulum yer tutucusu kalmadı** | Aşağıdaki komut boş dönmeli — muafiyet tablosu altta |
 | 8 | Tarih yer tutucusu kalmadı | `grep -rn 'YYYY-AA-GG' Docs/ .claude/` — yalnız **şablon** dosyalarında (`_TEMPLATE*.md`) kalmalı |
-| 9 | İkinci AI atandı | Aşağıdaki kayıt tablosunda satır dolu |
+| 9 | İkinci AI atandı | Aşağıdaki kayıt tablosunda birincil ve yedek yöntem satırları dolu |
+| 10 | Kullanıcı düzeyi kit kurulu | `user-kit/README.md`'deki kontrol yolu; kayıt tablosunda kit satırı dolu |
 
 **Kontrol 7 komutu:**
 
@@ -151,7 +176,8 @@ grep -rn '`<[^>]*>`' Docs/ .claude/ \
 > | `IMPLEMENTATION_STATUS.md` | İlk task doğrulaması |
 > | `STATUS_CHANGELOG.md` | İlk status taşıması (biçim örneği) |
 > | `DEBT_CLOSURE_PLAN.md` | Dönem 3 — borç kapatma (00 §I) |
-> | `.claude/memory/MEMORY.md` | Her task kapanışı. "Proje Özeti" bloğu bunun istisnası — onu §1'in checkbox'ı kurulumda kapatır |
+> | `.claude/memory/MEMORY.md` | Doküman döneminde her adımın `docs:` PR'ı, Implementation döneminde faz kapısı kayıt PR'ı (00 §G.4). "Proje Özeti" bloğu bunun istisnası — onu §1'in checkbox'ı kurulumda kapatır |
+> | `.claude/memory/MEMORY_ARCHIVE.md` | Biçim örneği — doldurulmaz; ilk taşımada (Güncel Durum paragrafı arşive taşınırken) altına gerçek bölüm eklenir (00 §G.2). Kontrol 7 komutundaki `memory/MEMORY` deseni bu dosyayı da kapsar |
 > | `.claude/skills/*.md` | Çıktı biçimi örnekleri — doldurulmaz |
 >
 > `SETUP.md` taramaya **dahil değildir**: §1 ve §8'deki `<PROJE>` geçişleri yer tutucu değil, yer tutucuyu *tarif eden* talimattır. Kurulumda temizlenmesi gereken asıl hedef `.claude/CONTEXT.md` §1/§3'tür.
@@ -167,5 +193,8 @@ grep -rn '`<[^>]*>`' Docs/ .claude/ \
 | Dal koruma rejimi | A / B | |
 | Dal koruma kanıtı | | |
 | Korunan dallar | | |
-| İkinci AI (cross-review) | | |
+| İkinci AI (cross-review) — birincil yöntem *(araç, açık model adı, giriş betiği, koşum biçimi)* | | |
+| İkinci AI — yedek yöntem *(araç, açık model adı, sağlık çağrısı koşulu)* | | |
+| Kullanıcı düzeyi kit *(kurulu sürüm, bu projenin eklendiği proje listeleri)* | | |
 | `SETUP_COMPLETE=true` tarihi | | |
+| `E2E_MAIN_CMD` durumu *(gerçek komut / `NOT_APPLICABLE` / `PENDING` — `PENDING` ise kuracak task)* | | |

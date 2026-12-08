@@ -6,7 +6,7 @@
 
 ## BLOCKED Bilgisi
 
-- **Alt tür:** `SPEC_GAP` / `DEPENDENCY_MISMATCH` / `PLAN_CORRECTION_REQUIRED` / `EXTERNAL_BLOCKER`
+- **Alt tür:** `SPEC_GAP` / `DEPENDENCY_MISMATCH` / `PLAN_CORRECTION_REQUIRED` / `EXTERNAL_BLOCKER` / `OWNER_INPUT` (`OWNER_INPUT`'ta durum `⛔ BLOCKED` değil, `⬚ Bekliyor (sahip girdisi)` yazılır — `00 §D.8`)
 - **Neden:** *(detaylı açıklama — neyin eksik/çelişkili olduğu, hangi kanıtla tespit edildiği)*
 - **Nerede fark edildi:** *(başlangıç kapısı / dış varsayım kontrolü / kod yazımı sırasında / doğrulama)*
 

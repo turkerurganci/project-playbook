@@ -8,6 +8,7 @@
 #   value == NOT_APPLICABLE           -> skip with an explicit note
 #   value empty, SETUP_COMPLETE=false -> warn and skip   (setup period)
 #   value empty, SETUP_COMPLETE=true  -> FAIL            (gate does not bend)
+#   E2E_MAIN_CMD == PENDING           -> loud warning and skip (this key only)
 #
 # The last rule is deliberate: a green pipeline that runs nothing is the
 # "misleading green CI" defect this playbook exists to prevent.
@@ -51,12 +52,33 @@ if [ "$CMD" = "NOT_APPLICABLE" ]; then
   exit 0
 fi
 
+# PENDING is defined ONLY for E2E_MAIN_CMD: the E2E layer is usually built by
+# a phase task, after SETUP_COMPLETE=true. Until then the step passes with a
+# loud warning; the task that builds the E2E layer replaces PENDING with the
+# real command, and gate-check lists PENDING as an open risk at every phase
+# gate and FAILs the last phase gate if it is still there. For any other key
+# PENDING is not special and runs as a command (and fails).
+if [ "$VAR_NAME" = "E2E_MAIN_CMD" ] && [ "$CMD" = "PENDING" ]; then
+  if [ "$SETUP_COMPLETE" = "true" ]; then
+    echo "::warning title=$LABEL::E2E_MAIN_CMD=PENDING — ana akis tarayici testi HENUZ YOK, adim atlandi."
+    echo "!!! UYARI: bloklayici ana akis E2E testi kurulmadi; bu PR'da ana akis sinanmadi."
+    echo "!!! E2E katmanini kuran task PENDING'i gercek komutla degistirir."
+    echo "!!! Faz kapisi PENDING'i acik risk yazar; son fazin kapisinda PENDING ise kapi FAIL."
+  else
+    echo "::warning title=$LABEL::E2E_MAIN_CMD=PENDING — adim atlandi (kurulum donemi)."
+  fi
+  exit 0
+fi
+
 if [ -z "$CMD" ]; then
   if [ "$SETUP_COMPLETE" = "true" ]; then
     echo "::error title=$LABEL::SETUP_COMPLETE=true ama $VAR_NAME bos."
     echo "Kurulum tamamlanmis sayiliyor; bos birakilan adim sessizce gecemez."
     echo "Cozum: .github/ci-commands.env icinde $VAR_NAME'i doldurun veya"
     echo "       bu katman projede yoksa NOT_APPLICABLE yazin."
+    if [ "$VAR_NAME" = "E2E_MAIN_CMD" ]; then
+      echo "       E2E katmani henuz kurulmadiysa PENDING yazin (SETUP.md §4)."
+    fi
     exit 1
   fi
   echo "::warning title=$LABEL::$VAR_NAME henuz bos — adim atlandi."

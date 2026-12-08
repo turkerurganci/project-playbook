@@ -9,6 +9,10 @@ user-invocable: true
 > **Ne zaman:** Yeni bir chat'e geçilmeden önce; mevcut oturumun temiz kapanması ve sonrakinin sorunsuz başlaması için.
 > **Tetikleme:** "yeni chate geçiyorum", "oturumu kapat", "handoff" veya `/handoff`.
 
+> **Doküman döneminde kapanışın taşıyıcısı bu skill değil, PR'dır.** Workshop, yazım ve kapanış adımı oturumlarında adım 1, 3 ve 4 — working tree, repo hafızası, durum dosyası — oturum sonu `docs:` PR'ının **içeriğine** girer ve PR açılmadan önce yapılır (`INSTRUCTIONS.md` §7). Oturum ayrıca kapatılıyorsa 8 adımın tamamı koşar. **Neden:** bu skill `user-invocable`'dır, tetikleyicisi insan hafızasındadır ve referans projede iki oturum üst üste kaçırıldı; PR ise zaten açılacaktır.
+>
+> Implementation döneminde kapanışın karşılığı yapım bitiş kapısı ve gate check'tir (00 §F.5); repo hafızasını faz kapısının kayıt PR'ı günceller (00 §G.4), task doğrulamasında hafıza kontrolü yoktur.
+
 ---
 
 ## Kontrol adımları

@@ -4,10 +4,18 @@ name: CI
 #   - Adim ISIMLERI, SIRASI ve KAPILAR sabittir.
 #   - KOMUTLAR .github/ci-commands.env'de (SETUP.md §4).
 #   - Bos komut: SETUP_COMPLETE=false iken uyari, true iken FAIL (ci-run.sh).
+#   - Runner imaji surume sabittir (ubuntu-24.04), kayan etiket (ubuntu-latest)
+#     kullanilmaz: kayan etiket yeni bir isletim sistemi surumune gecince, surumu
+#     sabit araclar (tarayici kurulumu gibi) kendiliginden kirilir. Imaj
+#     yukseltmesi bilincli bir PR'dir (Docs/CI_CD_SETUP.md "Bakim").
 
 on:
+  # pull_request'te base filtresi YOK -- bilerek. Filtre konursa base'i main
+  # olmayan bir PR'da CI hic kosmaz; dal korumasi da yalniz main'i korudugu
+  # icin o PR yanlis yere temiz gorunur ve hata sessiz kalir.
+  # Kuralin kendisi: PR'in hedef dali her zaman main'dir (INSTRUCTIONS
+  # "Branching ve merge").
   pull_request:
-    branches: [main]
   push:
     branches: [main]
 
@@ -32,7 +40,7 @@ jobs:
   guard-direct-push:
     name: 0. Guard (direct push)
     if: github.event_name == 'push'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 1 }
@@ -53,7 +61,7 @@ jobs:
 
   lint:
     name: 1. Lint
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       # SETUP.md §4: dil/runtime kurulum adimlarini buraya ekleyin.
@@ -62,7 +70,7 @@ jobs:
   build:
     name: 2. Build
     needs: [lint]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - run: bash .github/ci-run.sh BUILD_CMD "2. Build"
@@ -70,7 +78,7 @@ jobs:
   unit-test:
     name: 3. Unit test
     needs: [build]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - run: bash .github/ci-run.sh UNIT_TEST_CMD "3. Unit test"
@@ -78,7 +86,7 @@ jobs:
   integration-test:
     name: 4. Integration test
     needs: [build]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - run: bash .github/ci-run.sh INTEGRATION_TEST_CMD "4. Integration test"
@@ -86,7 +94,7 @@ jobs:
   contract-test:
     name: 5. Contract test
     needs: [build]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - run: bash .github/ci-run.sh CONTRACT_TEST_CMD "5. Contract test"
@@ -94,7 +102,7 @@ jobs:
   migration-dry-run:
     name: 6. Migration dry-run
     needs: [build]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - run: bash .github/ci-run.sh MIGRATION_DRYRUN_CMD "6. Migration dry-run"
@@ -102,13 +110,14 @@ jobs:
   package-build:
     name: 7. Paketleme dogrulamasi
     needs: [build]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - run: bash .github/ci-run.sh PACKAGE_BUILD_CMD "7. Paketleme"
 
   # --------------------------------------------------------------------------
-  # 8. E2E — advisory.
+  # 8. E2E — advisory (broad scope). The main-flow browser test is the
+  # blocking "e2e-main" job below.
   #
   # continue-on-error + ci-gate.needs DISINDA: flaky bir E2E run'i merge'u
   # bloklamaz. Buna karsilik E2E harness KODU "1. Lint" ve "2. Build"
@@ -119,11 +128,29 @@ jobs:
   e2e:
     name: 8. E2E (advisory)
     needs: [build]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - run: bash .github/ci-run.sh E2E_CMD "8. E2E"
+
+  # --------------------------------------------------------------------------
+  # 8. E2E ana akis — BLOKE EDICI.
+  #
+  # Urunun ana akisini (bos kurulumdan cekirdek sonuca) uctan uca sinayan
+  # tarayici testi uyari olarak kalmaz: ci-gate.needs ICINDEDIR, kirilinca
+  # merge durur. Kapsami dar tutulur (tek tarayici motoru, tek akis) ki sure
+  # ve kararsizlik sinirli kalsin; genis kapsam "8. E2E (advisory)"de kosar.
+  # Komut: ci-commands.env E2E_MAIN_CMD. E2E katmani kurulana kadar PENDING
+  # (yalniz bu anahtar): yuksek sesli uyari + gecer; faz kapisi izler.
+  # --------------------------------------------------------------------------
+  e2e-main:
+    name: 8. E2E ana akis (blocking)
+    needs: [build]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash .github/ci-run.sh E2E_MAIN_CMD "8. E2E ana akis"
 
   # --------------------------------------------------------------------------
   # CI Gate — tek toplu kapi. Dal korumasi (varsa) bu job'u required isaretler.
@@ -140,7 +167,8 @@ jobs:
       - contract-test
       - migration-dry-run
       - package-build
-    runs-on: ubuntu-latest
+      - e2e-main
+    runs-on: ubuntu-24.04
     steps:
       - name: Aggregate results
         run: |

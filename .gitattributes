@@ -16,9 +16,28 @@ scripts/git-hooks/commit-msg text eol=lf
 *.yaml                      text eol=lf
 *.env                       text eol=lf
 
+# Note: this normalises what is COMMITTED. A tool that writes CRLF or a control
+# character into the working tree on Windows still corrupts the file you test
+# and diff; scripts that write documents write LF themselves (scripts/ci/README.md
+# "Betik kalıbı"), and changed files are scanned for CR before every PR.
+
 # Binaries — add project-specific types in SETUP §2.
 *.png  binary
 *.jpg  binary
 *.gif  binary
 *.pdf  binary
 *.ico  binary
+
+# Append-only shared record files: parallel task branches only ADD lines
+# (newest entry at the top), so a union merge keeps both sides instead of
+# conflicting. Limits, read before adding a file here:
+#   - Only files whose lines are added, never edited in place. Do NOT add a
+#     file with table cells, a header counter or a "last updated" line that
+#     changes (IMPLEMENTATION_STATUS.md, DEFERRED_BACKLOG.md, CONTEXT.md):
+#     union would keep both versions of the edited line.
+#   - The driver works in LOCAL merges only (`git merge origin/main` on a task
+#     branch). The hosting service's own mergeability check ignores it, so a
+#     PR can still show a conflict; the merge worker resolves it locally.
+#   - Better than union: task PRs do not write to shared files at all (task
+#     records go to per-task part files; the gate or the merging side compiles).
+Docs/STATUS_CHANGELOG.md   merge=union

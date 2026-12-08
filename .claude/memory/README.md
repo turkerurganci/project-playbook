@@ -1,6 +1,6 @@
 # Hafıza Katmanı — Ne Buraya Girer, Ne Girmez
 
-**Katman:** L4 | **Son güncelleme:** 2026-07-27
+**Katman:** L4 | **Playbook sürümü:** v2.0.0 | **Son güncelleme:** 2026-12-08
 
 ---
 
@@ -24,7 +24,7 @@ Bir hafıza notu **ikinci kez** bir süreç ihlalini önlemek için kullanılıy
 
 1. İlgili L1–L5 dosyasına **terfi eder** (metodoloji / INSTRUCTIONS / GUARDRAILS / skill / hook)
 2. Hafızada yalnız bir işaretçi kalır: *"→ terfi etti: `.claude/INSTRUCTIONS.md` §3.2"*
-3. Terfi, faz gate check'inin Adım 7'sinde (öğrenim terfisi) veya `/handoff` Adım 6'da tetiklenir
+3. Terfi, faz gate check'inin Adım 7'sinde (öğrenim terfisi), doküman aşamasının kapanışında (`checklists/document-stage.md`, "Aşama kapanışı") veya `/handoff` Adım 6'da tetiklenir
 
 **Neden:** Bir referans projede yürürlükteki kural katmanı beş yere dağılmıştı ve önemli bir kısmı yalnız hafızada yaşıyordu. Hafıza dosyaları oturuma her zaman yüklenmez, sürüm kontrolünde diff'lenmez ve yeni bir chat'te sessizce kaybolabilir. Kural, `exit 1` verebilen veya skill adımı olarak okunan bir yerde durmalıdır.
 
@@ -57,7 +57,7 @@ type: project | feedback | reference | user
 `MEMORY.md` **indeks + güncel durum snapshot**'ıdır:
 
 - Her hafıza dosyası için **tek satır** işaretçi
-- "Güncel Durum" bloğu: son tamamlanan iş, sıradaki iş, açık PR'lar
+- "Güncel Durum" bloğu: son tamamlanan iş, sıradaki iş, açık PR'lar. Bloğu kimin güncellediği döneme bağlıdır: doküman döneminde her oturum ve adım PR'ı (alt ajan dahil), implementation'da yalnız faz kapısının kayıt PR'ı — task ve doğrulama commit'i dokunmaz (`INSTRUCTIONS.md` §7, §3.8)
 
 **MEMORY.md'ye içerik gömülmez.** Her hafıza bir dosyadır; `MEMORY.md` yalnız onları listeler.
 
@@ -69,6 +69,7 @@ type: project | feedback | reference | user
 
 - Güncel snapshot **kısa** kalır (bir ekran boyu hedefi)
 - Tarihsel task detayı `MEMORY_ARCHIVE.md`'ye taşınır
+- Güncel Durum'u güncellemek **değiştirmektir, eklemek değil**: bir önceki adımın paragrafı güncelleme anında `MEMORY_ARCHIVE.md`'ye taşınır
 - Tek bir task'ın detayı gerektiğinde arşiv `grep`'lenir
 
 **Neden:** Bir referans projede hafıza dosyası okuma sınırını aşacak kadar büyüdü ve **hiç açılamaz** hâle geldi; "başka bir oturumda nerede kaldığımızı bulamıyorum" şikâyetiyle fark edildi.
@@ -79,4 +80,4 @@ type: project | feedback | reference | user
 
 Hafıza **bilgilendiricidir, otoriter değildir**.
 
-"Sırada ne var / nerede kaldık" sorularında `Docs/IMPLEMENTATION_STATUS.md` okunur (ilgili satır `grep`'lenerek). İkisi çelişirse **tracker kazanır** ve hafıza düzeltilir.
+"Sırada ne var / nerede kaldık" sorularında **dönemin tracker'ı** okunur (ilgili satır `grep`'lenerek) — doküman üretiminde `Docs/PRODUCT_DISCOVERY_STATUS.md`, implementation'da `Docs/IMPLEMENTATION_STATUS.md` (00 §G.1). İkisi çelişirse **tracker kazanır** ve hafıza düzeltilir.

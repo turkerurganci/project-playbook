@@ -2,7 +2,7 @@
 
 **Fikirden çalışan MVP'ye, bir AI ajanıyla.** Uygulama- ve teknoloji-bağımsız bir GitHub template.
 
-**Sürüm:** v1.1.0 · **Doküman dili:** Türkçe · **Kod dili:** İngilizce
+**Sürüm:** v2.0.0 (2026-12-08) · **Doküman dili:** Türkçe · **Kod dili:** İngilizce
 
 ---
 
@@ -36,7 +36,7 @@ Küçük bir projede bir doküman bir sayfa olabilir — ama yazılır, izlenebi
 ## Hızlı başlangıç
 
 1. **Use this template** → yeni repo (temiz geçmişle doğar)
-2. [`SETUP.md`](SETUP.md)'yi baştan sona işlet — proje adı, teknoloji parametreleri, dal koruma rejimi, CI komutları, git hook'ları
+2. [`SETUP.md`](SETUP.md)'yi baştan sona işlet — proje adı, teknoloji parametreleri, dal koruma rejimi, CI komutları, git hook'ları, kullanıcı düzeyi kit (makinede kurulu değilse)
 3. İlk oturumu [`.claude/checklists/document-stage.md`](.claude/checklists/document-stage.md) ile başlat (Aşama 1 — Product Discovery)
 
 ---
@@ -51,10 +51,13 @@ Docs/
   00_PROJECT_METHODOLOGY.md  ★ Sürecin kendisi — aşamalar, kapılar, konvansiyonlar
   01…12                      Ürün/tasarım/teknik/plan doküman iskeletleri
   IMPLEMENTATION_STATUS.md   Task durumu için tek otoriter kaynak
+  STATUS_CHANGELOG.d/        Task başına changelog parçaları (faz kapısı toplar)
   DEFERRED_BACKLOG.md        Ertelenen her işin tek listesi
+  DEFERRED_BACKLOG.d/        Task başına yeni backlog kalemi parçaları
   DEBT_CLOSURE_PLAN.md       MVP borç kapatma iş paketleri
   DEPLOY_RUNBOOK.md          Prod ayar/secret listesi
   BYPASS_LOG.md              Disiplin bypass kayıtları (otomatik)
+  PLAYBOOK_FEEDBACK.md       Playbook'a geri gidecek öğrenimlerin listesi
   …_REPORTS/                 Kanıt arşivi + şablonlar
 
 .claude/
@@ -64,21 +67,48 @@ Docs/
   skills/<ad>/SKILL.md       task · validate · gate-check · audit · deep-review
                              cross-review · checkpoint · handoff  (slash command)
   checklists/                Doküman üretim aşaması işletim checklist'i
-  memory/                    Proje hafızası + terfi kuralı
+  memory/                    Proje hafızası + arşivi + terfi kuralı
   settings.json              Paylaşılan ajan ayarları (izlenir)
   hooks/                     Opsiyonel oturum hook'ları (hatırlatıcı, L5 değil)
 
 scripts/git-hooks/           pre-commit (sır guard'ı) + commit-msg
-                             + pre-push (3 katman) + kurulum
-.github/                     CI iskeleti + PR şablonu
+                             + pre-push (3 katman) + kurulum + sınamalar
+scripts/ci/                  CI yardımcı betikleri (imaj sabitleme denetimi) + betik kalıbı
+scripts/doc-scans/           Doküman dönemi tarama betikleri (karar kaydı, geri işaret,
+                             Kaynak satırı, terim)
+.github/                     CI iskeleti + PR şablonu + dependabot
+
+user-kit/                    Kullanıcı düzeyi kit — makineye bir kez ~/.claude'a kurulur
+  hooks/                     Engelleyici ajan bekçileri + lib/ + tools/ + test/ + deploy.js
+  rules/agent-rules.json     Bekçi ayarları (proje listeleri boş başlar)
+  skills/                    Bağımsız doğrulama skill'i
+  helper/                    Yönetici yardımcı düzeni: talimat, işletim kuralları, şablonlar
+  CLAUDE.md                  Genel kural parçası (~/.claude/CLAUDE.md'ye eklenir)
+  install.js                 Kurulum betiği
 ```
+
+---
+
+## Kullanıcı düzeyi kit
+
+Depodaki git hook'ları commit ve push anını korur; ajanın **oturum içindeki** davranışını korumaz. Bunun için playbook ayrı bir kit taşır: [`user-kit/`](user-kit/README.md). Kit projeye değil **makineye** bir kez, `~/.claude` altına kurulur (`node user-kit/install.js`) ve o makinedeki her projede çalışır.
+
+Kitin bekçileri ajanın araç çağrısını kurala aykırıysa **durdurur** (yalnız hatırlatmaz):
+
+- alt ajan her çağrıda iş türüne uygun model ve eforla açılır;
+- kabukta heredoc ve satır içi betik yazılmaz, betik dosyaya yazılıp dosyadan çalıştırılır;
+- büyük dosya bütün okunmaz, alt ajanın bağlamı sınırı aşınca ajan devir notunu yazıp biter;
+- git bekçileri ortam değişkeni ya da bayrakla atlatılmaz;
+- yönetici yardımcı düzeni ve faz içi paralel task açıksa kuralları zorlanır.
+
+Kit kurulu olmayan makinede bu bekçiler yoktur. Proje listeleri kitin ayar dosyasında boş başlar; bir proje yalnız kullandığı düzenin listesine eklenir. Katman modelindeki yeri: metodoloji `00 §A.4`.
 
 ---
 
 ## Çekirdek döngü
 
 ```
-/task TXX      →  yapım chat'i (8 maddelik bitiş kapısı)
+/task TXX      →  yapım chat'i (9 maddelik bitiş kapısı, öz denetim dahil)
 /validate TXX  →  AYRI chat, rapor görülmeden, kanıtla; merge burada yapılır
 /gate-check FX →  AYRI chat, faz kapanışı + öğrenim terfisi + backlog hijyeni
 ```
@@ -91,11 +121,14 @@ scripts/git-hooks/           pre-commit (sır guard'ı) + commit-msg
 
 | Mekanizma | Ne yapar |
 |---|---|
-| **Başlangıç kapıları** | Kirli working tree, kurulmamış hook, kırık ana dal CI veya güncellenmemiş hafıza ile hiçbir oturum başlamaz |
+| **Başlangıç kapıları** | Kirli working tree, kurulmamış hook veya kırık ana dal CI ile hiçbir oturum başlamaz |
 | **Dört katmanlı hook** | Sır sızıntısı · direct push · kırık CI üstüne push · bir task'ın kodunun başka bir PR'a gömülmesi — dördü de `exit 1` |
 | **Boot provası** | "Servisleri ayağa kaldır" test konfigürasyonuyla tatmin edilebilir; kapanışta **gerçek dağıtım konfigürasyonu** zorunludur |
 | **Dış varsayım ön-uçuş kontrolü** | Kod yazılmadan önce plan/sürüm/platform/sözleşme varsayımları **kanıtla** doğrulanır |
-| **Bitiş kapısı** | PR açılmadan, CI **sonuçlanmadan** ve hafıza güncellenmeden task "bitti" sayılmaz |
+| **Bitiş kapısı** | Öz denetim yapılmadan, PR açılmadan, CI **sonuçlanmadan** task "bitti" sayılmaz |
+| **Kapıdan önce demo** | Her faz kapısından önce boş kurulumdan, gerçek kullanıcı gibi uçtan uca demo; kaydı olmadan kapı kapanmaz |
+| **Yönetici yardımcı düzeni** | Opsiyonel: ana oturum aracıdır, yöneticilik ayrı bir alt ajandadır; bağımlılığı bitmiş task'lar ayrı worktree'lerde birlikte başlar |
+| **Kullanıcı düzeyi kit** | Ajanın oturum içindeki kuralları (model seçimi, heredoc yasağı, bağlam sınırı) bekçiyle zorlanır |
 | **Ertelenmiş işler backlog'u** | "Şimdi değil" kararı yazılmadan erteleme sayılmaz |
 | **MVP borç kapatma aşaması** | "Plandaki task'lar bitti" ≠ "MVP çalışıyor" — aradaki farkı kapatan isimlendirilmiş aşama |
 | **Öğrenim terfisi** | Bir faz, öğrenimi yazılmadan kapanmaz; tekrarlanacak dersler kurala dönüşür |
@@ -105,7 +138,7 @@ scripts/git-hooks/           pre-commit (sır guard'ı) + commit-msg
 
 ## Katkı ve sürümleme
 
-Template kendi sürümünü taşır ([`CHANGELOG.md`](CHANGELOG.md)). Yeni projelerde ortaya çıkan öğrenimler buraya geri akar: bir projede kurala terfi eden bir ders, playbook'un bir sonraki sürümünde gün 0'da bulunur.
+Template kendi sürümünü taşır ([`CHANGELOG.md`](CHANGELOG.md)). Yeni projelerde ortaya çıkan öğrenimler buraya geri akar: bir projede kurala terfi eden bir ders, playbook'un bir sonraki sürümünde gün 0'da bulunur. Yolu yazılıdır (`00 §K.1`): proje öğrenimleri `Docs/PLAYBOOK_FEEDBACK.md`'de toplar, her aşama ve faz kapanışında listeyi günceller, proje bitince tamlık ağından geçirip proje sahibinin kararıyla gönderir. Proje sahibinin reddettiği öneriler de kararıyla birlikte gelir.
 
 ## Lisans
 
