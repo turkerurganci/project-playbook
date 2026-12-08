@@ -33,7 +33,7 @@ tüm zorunlu job'lar ─┘
 
 **Geniş E2E (`e2e`) advisory'dir:** `continue-on-error` + `ci-gate.needs` dışında. Buna karşılık E2E **harness kodu** lint/build adımlarında bloke-edicidir — harness çürümez, yalnız çalıştırma advisory'dir.
 
-**E2E ana akış bloklayıcıdır:** `e2e-main` işi (`E2E_MAIN_CMD`) ürünün ana akışını uçtan uca sınayan dar tarayıcı testini koşar ve `ci-gate.needs` içindedir; kırılınca merge durur. Kapsam dar tutulur (tek tarayıcı motoru, tek akış): süre ve kararsızlık sınırlı kalır, motorlar arası fark ve geniş kapsam advisory işte görünür. Ana akış uyarı olarak kalırsa kırık akışla merge edilebilir.
+**E2E ana akış bloklayıcıdır:** `e2e-main` işi (`E2E_MAIN_CMD`) ürünün ana akışını uçtan uca sınayan dar tarayıcı testini koşar ve `ci-gate.needs` içindedir; kırılınca merge durur. Kapsam dar tutulur (tek tarayıcı motoru, tek akış): süre ve kararsızlık sınırlı kalır, motorlar arası fark ve geniş kapsam advisory işte görünür. Ana akış uyarı olarak kalırsa kırık akışla merge edilebilir. (E2E katmanı kurulana kadarki geçici istisna: §2, `PENDING`.)
 
 **Test ortamı değişkenleri (tek yer):** entegrasyon ve tarayıcı testlerinin okuduğu ortam değişkenleri bu tabloda tutulur; başka yerde (ör. `ci-commands.env` yorumu) bu tabloya atıf yapılır, ikinci liste tutulmaz.
 

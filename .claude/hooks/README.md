@@ -8,7 +8,7 @@
 
 Ajan harness'ının desteklediği **oturum hook'ları** buraya konur: bir araç çağrısından önce/sonra çalışan, bağlama bilgi enjekte eden veya hatırlatma yapan script'ler.
 
-**Bunlar L5 sayılmaz.** L5'in tanımı `exit 1` veren katmandır (`00 §A.4`, `§F.2`). Oturum hook'ları:
+**Bunlar L5 sayılmaz.** L5'in tanımı `exit 1` (git/CI) ya da `exit 2` (kullanıcı düzeyi kit bekçisi) veren katmandır (`00 §A.4`, `§F.2`). Oturum hook'ları:
 
 - **bloklamaz** — hatırlatır
 - **platforma bağlıdır** — kabuk, işletim sistemi ve harness sürümüne göre değişir

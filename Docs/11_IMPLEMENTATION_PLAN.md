@@ -73,7 +73,7 @@ Task TXX: [Task adı]
 2. **Kabul kriterleri.** Sınırlı sayıda numaralı madde; her madde tek bir gözlenebilir sonuçtur ve kaynağa kimlikle işaret eder (kural kopyalanmaz). Böylece `12` madde başına bir doğrulama satırı çıkarır. Kapsamı bir sınıf listesiyle tanımlayan madde ("hata hâlleri ve boş durumlar") listenin her sınıfını adıyla sayar.
 3. **Doğrulama kontrol listesi.** Kabul kriteri başına bir madde (`KK1`, `KK2`, …), ardından `09` "Review checklist"in task'a düşen satırları ve güvenlik taraması.
 4. **Ertelenmiş kalemler ve üreticiler.** Bir kabul kriteri başka bir task'ın üreteceği şeye dayanıyorsa o task bağımlılık olur; "sonraki task'lar" gibi belirsiz hedef yazılmaz. Ertelenen her kaydın hedef task'ı plan yazılırken **somut task'a** bağlanır.
-5. **Sahip girdisine bağlı task.** Bütün kabul kriterleri proje sahibinin sağlayacağı dış girdiye (hesap, test ortamı, yazılı teyit) bağlı task blokta işaretlenir; girdi gelene kadar işçi açılmaz, faz kapısı ölçütün gözlem payını açık risk olarak yazar.
+5. **Sahip girdisine bağlı task (`OWNER_INPUT`, `00 §D.8`).** Bütün kabul kriterleri proje sahibinin sağlayacağı dış girdiye (hesap, test ortamı, yazılı teyit) bağlı task blokta işaretlenir; girdi gelene kadar işçi açılmaz, faz kapısı ölçütün gözlem payını açık risk olarak yazar.
 6. **Belge–kod eşitlik task'ı.** Kabul kriteri farkın kapanmasıdır: "bilinen fark" listesi yoktur, belgede olup kodda olmayan her ad denetimi kırar; belgeye eklenen satır kaynak belgeden yazılır.
 7. **Matris–task metni hizası.** §7'de task'a bağlanan her kaynak öğe task bloğunun kabul kriterlerinde ya da `Dokümanlar` alanında anılır; hiza plan yazımında betikle denetlenir — anmayan blokta kapıdaki kanıt zayıf kalır.
 

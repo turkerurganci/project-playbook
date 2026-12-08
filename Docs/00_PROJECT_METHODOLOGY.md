@@ -316,13 +316,14 @@ Task commit'leri `TXX: ...` ile başlar; task'a ait olmayan işler `chore:`/`doc
   Adım  0  Ana dal CI startup check ........... HARD STOP
   Adım  1  Task tanımını oku (11'den)
   Adım  2  Bağımlılık kontrolü (status'ten)
-  Adım  3  Doküman referanslarını oku (yalnız ilgili bölümler)
-  Adım  4  Dış varsayım ön-uçuş kontrolü ...... kanıt zorunlu
-  Adım  5  Scope netleştirme → proje sahibine sun
-  Adım  6  Ana dalı güncelle
-  Adım  7  Branch aç
-  Adım 8-12 Kod + test + build + mini güvenlik + self-check
-  Adım 13-16 Commit/push + rapor taslağı + status ⏳ + push
+  Adım  3  Ertelenmiş kalemleri listele (backlog)
+  Adım  4  Doküman referanslarını oku (yalnız ilgili bölümler)
+  Adım  5  Dış varsayım ön-uçuş kontrolü ...... kanıt zorunlu
+  Adım  6  Scope netleştirme → proje sahibine sun
+  Adım  7  Ana dalı güncelle + dalı uzaktaki ana daldan aç
+  Adım 8-12 Kod + test + build + mini güvenlik + öz denetim
+  Adım 13-17 Commit/push + rapor taslağı + status ⏳ + parçalar + push
+  Adım 18-20 PR + CI izleme + proje sahibine bildirim
   Bitiş Kapısı (9 madde) .................... hepsi ✓ olmadan bitmez
         │
         ▼

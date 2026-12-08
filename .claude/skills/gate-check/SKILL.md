@@ -105,7 +105,7 @@ Testlerin yakalamadığını bulur: tek tek yeşil testler, kullanıcının ger�
 
 18. **Verdict:**
     - **PASS** — demo kaydı var ve bulguları kapanmış, testler geçiyor, build temiz, ortam ayağa kalkıyor, migration temiz, traceability boşluğu yok, S2 yok, fazın `12` satırları ve `11 §6.2` ek kontrolleri karşılanmış (Adım 4), açık risk envanteri proje sahibince görülmüş ve kabul edilmiş (Adım 8; `12 §6.2`)
-    - **FAIL** — en az bir kritik bulgu (demo kaydı yok, kırık test, build hatası, traceability boşluğu, S2, `PASS` ya da kaydı bulunan `KABUL EDİLMİŞ RİSK` olmayan faz satırı, kaydı olmayan `KABUL EDİLMİŞ RİSK` hücresi)
+    - **FAIL** — en az bir kritik bulgu (demo kaydı yok, kırık test, build hatası, traceability boşluğu, S2, `PASS` ya da kaydı bulunan `KABUL EDİLMİŞ RİSK` olmayan faz satırı, kaydı olmayan `KABUL EDİLMİŞ RİSK` hücresi, son fazda `E2E_MAIN_CMD=PENDING`)
 
 19. **Bloke-etmeyen bulgular** ayrı tabloda listelenir. Her biri ya bu gate'in chore PR'ında kapatılır ya `Docs/DEFERRED_BACKLOG.md`'ye forward edilir. **Kaydı olmayan bulgu yoktur.** Bloke-etmeyen bulgu yalnız `12` satırına bağlı olmayan gözlemdir: FAIL alan satır severity'sine bakılmadan bloke eder ve backlog'a yalnız proje sahibinin o risk için onayıyla `KABUL EDİLMİŞ RİSK` olarak yazılır (KRİTİK olamaz; `12 §8.4`); düzeltme bu fazda yapılır (`12 §8.2`).
 

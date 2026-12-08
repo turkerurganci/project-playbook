@@ -44,7 +44,7 @@ Her alt ajanın `description`'ı bir etiketle başlar; `model` ve `effort` **bir
 
 - Bir bekçi çağrıyı engellerse ajan **kurala uygun yeniden çağırır.** Açıklamadaki ya da komuttaki sözcüğü değiştirerek, ortam değişkeniyle, `--no-verify` ya da `-c core.hooksPath=` ile bekçiyi atlamak yasaktır.
 - Genel kural ya da bekçi ile proje kuralı çatışırsa alt ajan çatışmayı kendisi çözmez: kurala uygun çağrıyı yapar ve çatışmayı raporunda yöneticiye bildirir; yönetici kullanıcıya sorar.
-- **Eşzamanlı alt ajan sınırı yirmidir.** Tek mesajda yirmiden fazla ajan çağrısı yazılmaz; fazlası reddedilir ve yeniden başlatma işi tekrarlar.
+- **Eşzamanlı alt ajan sınırı yirmidir.** Tek mesajda en çok on ajan çağrısı yazılır (yirmi sınırının altında pay bırakılır); sınırı aşan çağrı reddedilir ve yeniden başlatma işi tekrarlar.
 - Bekçi kuralı değişecekse önce kitin ayar dosyası, sonra testler; bekçi dosyası yerinde düzenlenmez, kitin yayın betiğiyle yayına alınır (kitin README'si).
 
 **Neden:** Sözcük değiştirerek açılan ajan kuralı fiilen devre dışı bırakır ve hata ancak sonradan görülür; bozuk bir bekçinin yerinde düzenlenmesi bütün kabuk çağrılarını kilitleyebilir.

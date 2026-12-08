@@ -29,7 +29,12 @@ if (flag('--help') || flag('-h')) {
 const known = new Set(['--target', '--dry-run', '--force-rules']);
 for (let i = 0; i < args.length; i++) {
   if (!known.has(args[i])) { console.error('Bilinmeyen arguman: ' + args[i]); process.exit(2); }
-  if (args[i] === '--target') i++;
+  if (args[i] === '--target') {
+    // A missing value must not fall back to the default target (the real ~/.claude).
+    const value = args[i + 1];
+    if (!value || value.startsWith('--')) { console.error('--target bir dizin bekler.'); process.exit(2); }
+    i++;
+  }
 }
 const target = path.resolve(opt('--target') || path.join(os.homedir(), '.claude'));
 const dryRun = flag('--dry-run');

@@ -136,8 +136,6 @@
   - **Yedek yöntem** de yazılır; yalnız sağlık çağrısını (boş bir klasörde dosya okutma, model açıkça verilmiş) geçerse kullanılır.
   - Kural (`00 §C.5`): model her çağrıda açıkça verilir, otomatik seçim yok; tur iki modele bölünmez — birincilin kullanım sınırı tur ortasında dolarsa tur yedekle **baştan** koşar; ana ajanın model ailesi ikinci model olamaz. İkinci model tek bir giriş betiğiyle çağrılır.
   - İkinci modelin koşum biçimi **web aramasını kapatmaz**: yasal ya da güncel bilgiye dayanan iddiaları resmî kaynağa karşı doğrulayabilmelidir.
-
-  > Referans projede birincil/yedek ayrımı ilk önerildiğinde proje sahibi bu dosyanın olduğu gibi kalmasını seçti; ikinci model kuralı (sıra, sağlık çağrısı, tur bölünmezliği) yazılınca birincil ve yedek satırları kurulum belgesine girdi.
 - [ ] Paylaşılan ajan ayarları gözden geçirildi (`.claude/settings.json` izlenir; `settings.local.json` kişiseldir)
 - [ ] `Docs/PRODUCT_DISCOVERY_STATUS.md` açıldı, doküman durumu tablosu hazır
 - [ ] `Docs/PLAYBOOK_FEEDBACK.md` açıldı: başlıktaki proje adı ve "Son güncelleme" tarihi, kurulduğu playbook sürümü ve tamlık ağı komutlarındaki `<kurulum-commit>` / `<kurulum-tarihi>` yer tutucuları dolduruldu (`00 §K.1`)
