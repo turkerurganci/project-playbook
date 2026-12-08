@@ -850,7 +850,7 @@ check('MERGE-START yazildi', /\tMERGE-START\ts1\t[^\n]*agent=af000000000000001\t
   const prun = (file, env = penv, raw) => spawnSync(process.execPath, [path.join(HOOKS, 'playbook-candidate-guard.js')], {
     input: raw !== undefined ? raw : JSON.stringify({ session_id: 's', cwd: TMP, tool_name: 'Edit', tool_input: { file_path: file } }), env, encoding: 'utf8', timeout: 15000 });
   const r1 = prun(TASK_FILE);
-  check('pb: aday yokken izlenen dosya -> exit 2', r1.status === 2 && r1.stderr.includes('PLAYBOOK CANDIDATEI'), r1.status + ' ' + r1.stderr);
+  check('pb: aday yokken izlenen dosya -> exit 2', r1.status === 2 && r1.stderr.includes('PLAYBOOK ADAYI'), r1.status + ' ' + r1.stderr);
   check('pb: izlenmeyen dosya sessiz', prun(OTHER).status === 0);
   fs.writeFileSync(CANDIDATE, 'y');
   check('pb: aday yeni guncellendi -> sessiz', prun(TASK_FILE).status === 0);
