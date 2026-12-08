@@ -128,7 +128,7 @@ Testlerin yakalamadığını bulur: tek tek yeşil testler, kullanıcının ger�
 
     **Terfi kaydı boşsa gerekçesi yazılır** ("bu fazda kurala dönüşecek öğrenim çıkmadı"). Boş bırakılmış bir terfi tablosu, kapanmamış bir gate demektir.
 
-    **Playbook'a geri akış:** sonucu playbook'tan gelen bir dosyaya dokunan — ya da dokunması gereken — her öğrenim projenin playbook geri akış kaydına da satır olarak girer (metodolojinin öğrenim terfisi bölümü). Yönetici düzeninin aday listesi varsa kapı talimatı listenin aktarımını **zorunlu satırla** ister: talimat yazılmadan önce yönetici kural dosyalarında son kapıdan beri eklenen kalıcı maddeleri tarar, aday listesinde karşılığı olmayanı ekler; kapı her adayı kayda satır olarak aktarır ve "aktarıldı" diye işaretler.
+    **Playbook'a geri akış:** sonucu playbook'tan gelen bir dosyaya dokunan — ya da dokunması gereken — her öğrenim projenin playbook geri akış kaydına (`Docs/PLAYBOOK_FEEDBACK.md`) da satır olarak girer (`00 §K.1`). Yönetici düzeninin aday listesi varsa kapı talimatı listenin aktarımını **zorunlu satırla** ister: talimat yazılmadan önce yönetici kural dosyalarında son kapıdan beri eklenen kalıcı maddeleri tarar, aday listesinde karşılığı olmayanı ekler; kapı her adayı kayda satır olarak aktarır ve "aktarıldı" diye işaretler.
 
 ---
 

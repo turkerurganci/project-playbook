@@ -329,7 +329,6 @@ Task commit'leri `TXX: ...` ile başlar; task'a ait olmayan işler `chore:`/`doc
 /validate TXX  (AYRI chat)
   Adım -1  Working tree hygiene check ......... HARD STOP
   Adım  0  Ana dal CI startup check ........... HARD STOP
-  Adım  0b Repo memory drift check ............ HARD STOP
   Adım 1-10 Bağımsız doğrulama (rapor GÖRÜLMEDEN)
   Adım 11-12 Verdict + bulgu sınıflaması
   Adım 13-14 Yapım raporuyla karşılaştır + finalize
@@ -454,15 +453,16 @@ Merge + CI yeşil + tüm workflow'lar teyit edildikten **sonra** ana dal üzerin
 
 ### F.1 Startup kapıları (HARD STOP)
 
-Her yapım ve doğrulama chat'i üç kapıdan geçerek başlar:
+Her yapım ve doğrulama chat'i iki kapıdan geçerek başlar:
 
 | # | Kapı | Kontrol | Başarısızlıkta |
 |---|---|---|---|
 | -1 | **Working tree hygiene** | `git status --short` boş mu | Değişiklikleri listele → **commit / stash / discard** kararını proje sahibinden al. Karar olmadan başlama. |
 | 0 | **Ana dal CI** | Son 3 tamamlanmış run `success` mi | HARD STOP. Root cause çözülmeden başlama. |
-| 0b | **Repo memory drift** *(yalnız validator)* | Memory'de TXX satırı var mı | BLOCKED — yapım chat'i bitiş kapısını ihlal etmiş. |
 
-**Yasak rasyonelizasyonlar** (üçü için de): *"lokal temiz"* · *"benim işimle ilgisiz kırılma"* · *"önceki task'ın borcu"* · *"sadece şu workflow kırıldı"* · *"küçük değişiklik, bekleyemez"* · *"sonra hallederiz"* · *"önemsiz"* · *"benim değil"*.
+Repo hafızası task doğrulamasında kapı değildir: task ve doğrulama commit'leri hafızanın "Güncel Durum" bloğuna dokunmaz, bloğu faz kapısı kaydı günceller (§G.4).
+
+**Yasak rasyonelizasyonlar** (ikisi için de): *"lokal temiz"* · *"benim işimle ilgisiz kırılma"* · *"önceki task'ın borcu"* · *"sadece şu workflow kırıldı"* · *"küçük değişiklik, bekleyemez"* · *"sonra hallederiz"* · *"önemsiz"* · *"benim değil"*.
 
 > **Vaka:** Ana dalın CI'ı bir dönem 5 task üst üste kırık kaldı. 7'den fazla merge kırmızı CI üzerine indi ve "merge için CI PASS zorunlu" disiplini fiilen düştü — çünkü CI zaten kırıktı, kimse yeşil beklemiyordu. O dönemin faz gate'i bile "lokal temiz" gerekçesiyle PASS aldı; borç ancak bir sonraki fazda, başka bir validator tarafından ortaya çıkarıldı. **Validator'ın kanıt standardı lokal temizlikten yüksektir.**
 
@@ -485,7 +485,7 @@ Her yapım ve doğrulama chat'i üç kapıdan geçerek başlar:
 
 **Opsiyonel oturum hook'ları:** Ajan harness'ı destekliyorsa, kuralları *hatırlatan* (bloklamayan) oturum hook'ları eklenebilir — örneğin merge algılandığında çalışan workflow ID'lerini bağlama enjekte eden bir hatırlatıcı. Bunlar L5 sayılmaz (`exit 1` vermezler), platforma bağlıdırlar ve **kuralın yerine geçmezler**; kayıt yerleri `.claude/settings.json` + `.claude/hooks/`'tur.
 
-**Kullanıcı düzeyi kit bekçileri (engelleyici):** Oturum hook'larından ayrı olarak playbook, makineye bir kez kurulan bir bekçi kiti taşır (`user-kit/`; kurulum [`user-kit/README.md`](../user-kit/README.md) ve `user-kit/install` betiği). Kitin bekçileri ajanın araç çağrısını kurala aykırıysa `exit 2` ile **durdurur**: alt ajan modeli ve efor etiketi, kabukta heredoc ve satır içi betik yasağı, büyük dosyanın bütün okunmaması ve alt ajan bağlam sınırı, git bekçisini atlatma girişimi, yönetici yardımcı düzeninin kuralları (§A.8). Bu yüzden L5'in makinedeki kolu sayılır (§A.4). Proje listeleri (paralel task, yardımcı düzeni vb.) kitin ayar dosyasında boş başlar; bir proje yalnız kullandığı düzen için listeye eklenir.
+**Kullanıcı düzeyi kit bekçileri (engelleyici):** Oturum hook'larından ayrı olarak playbook, makineye bir kez kurulan bir bekçi kiti taşır (`user-kit/`; kurulum [`user-kit/README.md`](../user-kit/README.md) ve `user-kit/install.js` betiği). Kitin bekçileri ajanın araç çağrısını kurala aykırıysa `exit 2` ile **durdurur**: alt ajan modeli ve efor etiketi, kabukta heredoc ve satır içi betik yasağı, büyük dosyanın bütün okunmaması ve alt ajan bağlam sınırı, git bekçisini atlatma girişimi, yönetici yardımcı düzeninin kuralları (§A.8). Bu yüzden L5'in makinedeki kolu sayılır (§A.4). Proje listeleri (paralel task, yardımcı düzeni vb.) kitin ayar dosyasında boş başlar; bir proje yalnız kullandığı düzen için listeye eklenir.
 
 **Bypass:** `PB_ALLOW_DIRECT_PUSH=1` (Layer 1+2) ve `PB_ALLOW_BUNDLED=1` (Layer 3 + commit-msg). Her ikisi de `PB_BYPASS_REASON="..."` ile kullanılır ve hook `BYPASS_LOG.md`'ye otomatik satır düşer (`[direct-push]` / `[ci-failure]` / `[bundled-pr]`). CI guard bypass'ı: commit mesajında `[skip-guard]`.
 
@@ -545,7 +545,7 @@ Dokuz maddenin **hepsi ✓** olmadan task "yapım bitti" sayılmaz ve doğrulama
 6. CI run **tamamlandı** (`in_progress`/`queued` beklenir — "başladı" yeterli değildir)
 7. CI run sonucu **`success`**
 8. Branch izolasyon check temiz (dalda yalnız kendi TXX'i)
-9. Repo memory'de TXX satırı eklendi/güncellendi
+9. Ortak kayıt satırlarına ve repo hafızasına dokunulmadı: olay ve yeni backlog kalemi task'ın parça dosyalarına yazıldı (`skills/task`, Bitiş Kapısı)
 
 > **Vaka (öz denetim):** Bir fazda doğrulama turlarının %40'ı FAIL verdi; bulguların çoğu planın kendi kontrol listesinde yazılıydı. Yapımcı PR'dan önce listeyi kendi diff'inde madde madde denetleyince FAIL oranı %10'a indi.
 
@@ -596,9 +596,9 @@ Her ikisi de Git'te tutulur; her commit'te güncellenir.
 
 > **Vaka:** Hafızadan konuşularak yanlış "sıradaki task" söylendi; gerçekte o task tamamlanmış, bir sonrakine geçilmişti. Hafıza snapshot'ı her zaman bir adım geride olabilir.
 
-### G.4 Memory drift kapısı
+### G.4 Hafızanın güncellenme yeri
 
-Repo memory'nin güncelliği **gözlemlenebilir değildir** — hiçbir kapı kontrol etmezse sessizce geride kalır. Bu yüzden üç yerde kontrol edilir: yapım bitiş kapısı (madde 9), validator Adım 0b, gate check PASS ritüeli.
+Repo memory'nin güncelliği **gözlemlenebilir değildir** — hiçbir kapı kontrol etmezse sessizce geride kalır. Implementation döneminde hafızayı **faz kapısı kayıt PR'ı** günceller (§E.4 PASS ritüeli, 3. madde): "Güncel Durum" bloğu, faz özeti ve "sıradaki" satırı orada yazılır. Task ve doğrulama commit'leri hafızaya dokunmaz; validator `MEMORY.md`'de TXX satırı aramaz (bitiş kapısı madde 9). **Neden:** art arda ya da paralel merge edilen task PR'ları aynı bloğa yazınca her merge'te çakışır. Doküman döneminde her adımın `docs:` PR'ı bloğu günceller (`.claude/INSTRUCTIONS.md` §7).
 
 ---
 

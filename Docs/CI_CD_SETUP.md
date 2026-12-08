@@ -31,7 +31,7 @@ guard (yalnız push) ─┐
 tüm zorunlu job'lar ─┘
 ```
 
-**E2E advisory'dir:** `continue-on-error` + `ci-gate.needs` dışında. Buna karşılık E2E **harness kodu** lint/build adımlarında bloke-edicidir — harness çürümez, yalnız çalıştırma advisory'dir.
+**Geniş E2E (`e2e`) advisory'dir:** `continue-on-error` + `ci-gate.needs` dışında. Buna karşılık E2E **harness kodu** lint/build adımlarında bloke-edicidir — harness çürümez, yalnız çalıştırma advisory'dir.
 
 **E2E ana akış bloklayıcıdır:** `e2e-main` işi (`E2E_MAIN_CMD`) ürünün ana akışını uçtan uca sınayan dar tarayıcı testini koşar ve `ci-gate.needs` içindedir; kırılınca merge durur. Kapsam dar tutulur (tek tarayıcı motoru, tek akış): süre ve kararsızlık sınırlı kalır, motorlar arası fark ve geniş kapsam advisory işte görünür. Ana akış uyarı olarak kalırsa kırık akışla merge edilebilir.
 

@@ -1,12 +1,13 @@
 # Checkpoint ve Gate Raporları
 
-Dört tür rapor burada yaşar:
+Beş tür rapor burada yaşar:
 
 | Tür | Dosya adı | Üreten |
 |---|---|---|
 | **Aşama kapanışı çakışma taraması** (doküman dönemi; checkpoint'in girdisi) | `PHASE<N>_CONFLICT_SCAN.md` | Aşama kapanışının 3. adımı (`checklists/document-stage.md` §7) |
 | **Aşama checkpoint'i** (doküman dönemi) | `CP<NN>_<konu>.md` | `/checkpoint` — aşama kapanışının 4. adımı |
 | **Aşama kapanışı öğrenim terfisi** (doküman dönemi; `00 §K`) | `PHASE<N>_LEARNING_PROMOTION.md` | Aşama kapanışının 5. adımı (`checklists/document-stage.md` §7) |
+| **Uçtan uca demo kaydı** (implementation dönemi; faz kapısından önce) | `DEMO_E2E_FX.md` (sonraki turlar `_2`, `_3`…) | `gate-check` Adım 0 |
 | **Faz gate check'i** (implementation dönemi) | `GATE_CHECK_FX.md` | `/gate-check FX` |
 
 ## Gate raporu neleri **mutlaka** içerir

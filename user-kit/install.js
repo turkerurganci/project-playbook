@@ -9,6 +9,7 @@
 //   hooks/**          -> <target>/hooks/**   (guards, lib, tools, tests, deploy.js)
 //   rules/*.json      -> <target>/rules/     (only when missing, or with --force-rules)
 //   skills/** (if present in the kit) -> <target>/skills/**
+//   helper/** (if present in the kit) -> <target>/helper/**   (helper mode templates and operating rules)
 //   settings.hooks.json -> <target>/settings.hooks.json with {{HOOKS_DIR}} resolved
 // Before overwriting an existing, different file it copies it to <target>/kit-backup/<time>/<path>.
 // It never edits <target>/settings.json or <target>/CLAUDE.md: it prints how to merge the fragments.
@@ -66,6 +67,7 @@ function add(rel, content, opts = {}) {
 for (const rel of listFiles(path.join(KIT, 'hooks'))) add(path.join('hooks', rel), fs.readFileSync(path.join(KIT, 'hooks', rel)));
 for (const rel of listFiles(path.join(KIT, 'rules'))) add(path.join('rules', rel), fs.readFileSync(path.join(KIT, 'rules', rel)), { keepExisting: !forceRules });
 for (const rel of listFiles(path.join(KIT, 'skills'))) add(path.join('skills', rel), fs.readFileSync(path.join(KIT, 'skills', rel)));
+for (const rel of listFiles(path.join(KIT, 'helper'))) add(path.join('helper', rel), fs.readFileSync(path.join(KIT, 'helper', rel)));
 const hooksDir = path.join(target, 'hooks').replace(/\\/g, '/');
 const fragment = fs.readFileSync(path.join(KIT, 'settings.hooks.json'), 'utf8').split('{{HOOKS_DIR}}').join(hooksDir);
 JSON.parse(fragment);

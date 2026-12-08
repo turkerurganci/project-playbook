@@ -92,7 +92,7 @@ if (require.main === module) {
       fs.writeFileSync(stamp, new Date().toISOString());
       const run = (cmd, args, cwd) => { const r = spawnSync(cmd, args, { encoding: 'utf8', cwd, timeout: 20000, maxBuffer: 5e7 }); return r.status === 0 ? r.stdout : null; };
       const out = check(input, rules, run);
-      if (out.length) { process.stderr.write('PARALEL IZLEME — bu turda gider (yardimci talimati > Paralel oz izleme):\n- ' + out.join('\n- ') + '\n'); process.exit(2); }
+      if (out.length) { process.stderr.write('PARALEL IZLEME — bu turda gider (~/.claude/helper/operating-rules.md > 4. Paralel task ve ajan gruplari):\n- ' + out.join('\n- ') + '\n'); process.exit(2); }
     } catch (_) { }
     process.exit(0);
   });

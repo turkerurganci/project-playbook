@@ -194,7 +194,7 @@ Her satır **tek** seviyededir: aynı kuralın iki seviyede satırı olmaz. Bir 
 - Kanıt **doğrulama anında** üretilmiş olmalıdır — eski veya başka ortamdan alınan kanıt geçersizdir; yanında çalıştırılan komut ve bakılan commit yazılır.
 - Kanıtlar madde ID'siyle eşleştirilerek saklanır (§7.5).
 - Tek bir arayüz gözlemi KRİTİK akışlarda tek başına yeterli değildir.
-- *"Lokal makinemde geçiyor"* CI kanıtını ikame etmez. Bloklamayan bir CI işi kanıtsa son push'tan sonra bitmiş olmalıdır; bitmemiş koşu kanıt değildir.
+- *"Lokal makinemde geçiyor"* CI kanıtını ikame etmez. Ana akışın uçtan uca tarayıcı testi CI'da bloklayıcıdır (`09` §19.2 madde 6, `CI_CD_SETUP.md` §1, "E2E ana akış bloklayıcıdır" paragrafı); geniş E2E advisory kalabilir. Bloklamayan bir CI işi kanıtsa son push'tan sonra bitmiş olmalıdır; bitmemiş koşu kanıt değildir.
 - Bir ajanın sözü ya da görev metnindeki sayı kanıt değildir; sayı yeniden ölçülür.
 - Kanıt **sır taşımaz:** anahtar, parola ve kart verisi yazılmaz; kişisel veri maskelenir.
 

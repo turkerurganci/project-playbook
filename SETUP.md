@@ -71,7 +71,10 @@
   - `CONTRACT_TEST_CMD` *(yoksa `NOT_APPLICABLE`)*
   - `MIGRATION_DRYRUN_CMD` *(yoksa `NOT_APPLICABLE`)*
   - `PACKAGE_BUILD_CMD` *(yoksa `NOT_APPLICABLE`)*
-  - `E2E_CMD` *(uçtan uca faza kadar boş kalabilir)*
+  - `E2E_CMD` *(geniş E2E, advisory; uçtan uca faza kadar boş kalabilir)*
+  - `E2E_MAIN_CMD` *(ana akışın dar tarayıcı testi, **bloklayıcı**; E2E katmanı kurulana kadar boş kalabilir, tarayıcı arayüzü yoksa `NOT_APPLICABLE` — `Docs/CI_CD_SETUP.md` §1, "E2E ana akış bloklayıcıdır" paragrafı)*
+- [ ] İmaj üreten projede `PACKAGE_BUILD_CMD` imaj sabitleme denetimiyle başlar; örnek: `PACKAGE_BUILD_CMD=bash scripts/ci/check-image-pins.sh && <imaj derleme komutu>` (`scripts/ci/README.md`)
+- [ ] `.github/dependabot.yml`'e yığının paket ekosistemi eklendi (ör. `npm`, `nuget`, `pip`, `docker`); şablon yalnız `github-actions` ile gelir
 - [ ] `.github/workflows/ci.yml` içindeki her job'a **runtime kurulum adımları** eklendi (dil/SDK kurulumu, bağımlılık cache'i)
 - [ ] Yayınlanacak artifact **yoksa** `.github/workflows/publish.yml` **silindi**; varsa `PUBLISH_CMD` ve auth adımları dolduruldu
 - [ ] Pipeline en az bir kez PR üzerinde çalıştırıldı ve yeşil
@@ -97,7 +100,9 @@
 
       > **Sahte değer neden onay kutusunda değil.** Değer onay kutusunun satırında dursaydı, kutuyu işaretlemek o satırı değiştirir ve staged diff sahte sırrı içerirdi; sır guard'ı bu dosyanın `chore: setup` commit'ini bloklardı. Alıntı satırları guard'ın yorum-atlama kuralına girer; talimat somut değerini korur, guard zayıflamaz, `BYPASS_LOG` temiz kalır.
 - [ ] Varsayılanlar değiştirilecekse `scripts/git-hooks/hooks.config` oluşturuldu
-      (`PB_PROTECTED_BRANCHES`, `PB_TASK_BRANCH_PREFIX`, `PB_SECRET_PATHS`, `PB_SECRET_KEYS`)
+      (`PB_PROTECTED_BRANCHES`, `PB_TASK_BRANCH_PREFIX`, `PB_SECRET_PATHS`, `PB_SECRET_KEYS`, `PB_STACK_CARVEOUTS`)
+
+      > `PB_STACK_CARVEOUTS` yığına özgü sır bekçisi istisnalarını adıyla açar (ör. `ef-migration`, yalnız .NET EF Core göç dosyası üreten projede); varsayılan kapalıdır, ortam değişkeniyle açılamaz (`scripts/git-hooks/README.md`).
 
       > `PB_SECRET_PATHS` bir **muafiyet** listesi değil, **ek engel** listesidir: oraya yazılan yol desenleri commit'te her zaman bloklanır. Guard'ın yanlış alarmını susturmak için kullanılamaz.
 - [ ] **Onboarding notu:** Her yeni klonda `install.sh` çalıştırılmalı — hook kurulmamış bir klonda bu koruma **yoktur**
@@ -105,7 +110,7 @@
 **Kullanıcı düzeyi kit (makine başına bir kez):** Playbook'un engelleyici ajan bekçileri (alt ajan modeli, heredoc yasağı, büyük dosya ve bağlam sınırı, git bekçisini atlatma, yönetici yardımcı düzeni) depoda değil makinede, `~/.claude` altında yaşar (00 §A.4, §F.2). Kit kurulu olmayan makinede bu bekçiler **yoktur** ve bu gözlemlenemez.
 
 - [ ] Kitin bu makinede kurulu olup olmadığı kontrol edildi (kontrol yolu [`user-kit/README.md`](user-kit/README.md)'de)
-- [ ] **Kurulu değilse** `user-kit/install` betiğiyle kuruldu; kuruluysa ve sürümü bu playbook'unkinden eskiyse aynı betikle güncellendi
+- [ ] **Kurulu değilse** `node user-kit/install.js` ile kuruldu (önce `--dry-run`); kurulumdan sonra `settings.hooks.json` parçası `~/.claude/settings.json`'a ve `user-kit/CLAUDE.md` genel kural parçası `~/.claude/CLAUDE.md`'ye eklendi, parçadaki isteğe bağlı tercihler seçildi; kuruluysa ve sürümü bu playbook'unkinden eskiyse aynı betikle güncellendi
 - [ ] Kitin ayar dosyasındaki proje listeleri **boş başlar**; bu proje yalnız kullanacağı düzenlerin listesine eklendi (ör. yönetici yardımcı düzeni, faz içi paralel task) — liste adları `user-kit/README.md`'de
 
 ---
@@ -135,6 +140,7 @@
   > Referans projede birincil/yedek ayrımı ilk önerildiğinde proje sahibi bu dosyanın olduğu gibi kalmasını seçti; ikinci model kuralı (sıra, sağlık çağrısı, tur bölünmezliği) yazılınca birincil ve yedek satırları kurulum belgesine girdi.
 - [ ] Paylaşılan ajan ayarları gözden geçirildi (`.claude/settings.json` izlenir; `settings.local.json` kişiseldir)
 - [ ] `Docs/PRODUCT_DISCOVERY_STATUS.md` açıldı, doküman durumu tablosu hazır
+- [ ] `Docs/PLAYBOOK_FEEDBACK.md` açıldı: başlıktaki proje adı, kurulduğu playbook sürümü ve tamlık ağı komutlarındaki `<kurulum-commit>` / `<kurulum-tarihi>` yer tutucuları dolduruldu (`00 §K.1`)
 - [ ] İlk oturum `.claude/checklists/document-stage.md` ile başlatıldı (Aşama 1 — Product Discovery)
 - [ ] Bu dosyadaki tamamlanan maddeler commit'lendi (`chore: setup`)
 
@@ -172,7 +178,7 @@ grep -rn '`<[^>]*>`' Docs/ .claude/ \
 > | `IMPLEMENTATION_STATUS.md` | İlk task doğrulaması |
 > | `STATUS_CHANGELOG.md` | İlk status taşıması (biçim örneği) |
 > | `DEBT_CLOSURE_PLAN.md` | Dönem 3 — borç kapatma (00 §I) |
-> | `.claude/memory/MEMORY.md` | Her task kapanışı. "Proje Özeti" bloğu bunun istisnası — onu §1'in checkbox'ı kurulumda kapatır |
+> | `.claude/memory/MEMORY.md` | Doküman döneminde her adımın `docs:` PR'ı, Implementation döneminde faz kapısı kayıt PR'ı (00 §G.4). "Proje Özeti" bloğu bunun istisnası — onu §1'in checkbox'ı kurulumda kapatır |
 > | `.claude/skills/*.md` | Çıktı biçimi örnekleri — doldurulmaz |
 >
 > `SETUP.md` taramaya **dahil değildir**: §1 ve §8'deki `<PROJE>` geçişleri yer tutucu değil, yer tutucuyu *tarif eden* talimattır. Kurulumda temizlenmesi gereken asıl hedef `.claude/CONTEXT.md` §1/§3'tür.

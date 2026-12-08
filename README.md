@@ -51,10 +51,13 @@ Docs/
   00_PROJECT_METHODOLOGY.md  ★ Sürecin kendisi — aşamalar, kapılar, konvansiyonlar
   01…12                      Ürün/tasarım/teknik/plan doküman iskeletleri
   IMPLEMENTATION_STATUS.md   Task durumu için tek otoriter kaynak
+  STATUS_CHANGELOG.d/        Task başına changelog parçaları (faz kapısı toplar)
   DEFERRED_BACKLOG.md        Ertelenen her işin tek listesi
+  DEFERRED_BACKLOG.d/        Task başına yeni backlog kalemi parçaları
   DEBT_CLOSURE_PLAN.md       MVP borç kapatma iş paketleri
   DEPLOY_RUNBOOK.md          Prod ayar/secret listesi
   BYPASS_LOG.md              Disiplin bypass kayıtları (otomatik)
+  PLAYBOOK_FEEDBACK.md       Playbook'a geri gidecek öğrenimlerin listesi
   …_REPORTS/                 Kanıt arşivi + şablonlar
 
 .claude/
@@ -64,24 +67,31 @@ Docs/
   skills/<ad>/SKILL.md       task · validate · gate-check · audit · deep-review
                              cross-review · checkpoint · handoff  (slash command)
   checklists/                Doküman üretim aşaması işletim checklist'i
-  memory/                    Proje hafızası + terfi kuralı
+  memory/                    Proje hafızası + arşivi + terfi kuralı
   settings.json              Paylaşılan ajan ayarları (izlenir)
   hooks/                     Opsiyonel oturum hook'ları (hatırlatıcı, L5 değil)
 
 scripts/git-hooks/           pre-commit (sır guard'ı) + commit-msg
-                             + pre-push (3 katman) + kurulum
-.github/                     CI iskeleti + PR şablonu
+                             + pre-push (3 katman) + kurulum + sınamalar
+scripts/ci/                  CI yardımcı betikleri (imaj sabitleme denetimi) + betik kalıbı
+scripts/doc-scans/           Doküman dönemi tarama betikleri (karar kaydı, geri işaret,
+                             Kaynak satırı, terim)
+.github/                     CI iskeleti + PR şablonu + dependabot
 
 user-kit/                    Kullanıcı düzeyi kit — makineye bir kez ~/.claude'a kurulur
-                             (engelleyici ajan bekçileri, kurallar, doğrulama skill'i,
-                              yönetici yardımcı düzeni talimatları, kurulum betiği)
+  hooks/                     Engelleyici ajan bekçileri + lib/ + tools/ + test/ + deploy.js
+  rules/agent-rules.json     Bekçi ayarları (proje listeleri boş başlar)
+  skills/                    Bağımsız doğrulama skill'i
+  helper/                    Yönetici yardımcı düzeni: talimat, işletim kuralları, şablonlar
+  CLAUDE.md                  Genel kural parçası (~/.claude/CLAUDE.md'ye eklenir)
+  install.js                 Kurulum betiği
 ```
 
 ---
 
 ## Kullanıcı düzeyi kit
 
-Depodaki git hook'ları commit ve push anını korur; ajanın **oturum içindeki** davranışını korumaz. Bunun için playbook ayrı bir kit taşır: [`user-kit/`](user-kit/README.md). Kit projeye değil **makineye** bir kez, `~/.claude` altına kurulur (`user-kit/install`) ve o makinedeki her projede çalışır.
+Depodaki git hook'ları commit ve push anını korur; ajanın **oturum içindeki** davranışını korumaz. Bunun için playbook ayrı bir kit taşır: [`user-kit/`](user-kit/README.md). Kit projeye değil **makineye** bir kez, `~/.claude` altına kurulur (`node user-kit/install.js`) ve o makinedeki her projede çalışır.
 
 Kitin bekçileri ajanın araç çağrısını kurala aykırıysa **durdurur** (yalnız hatırlatmaz):
 
@@ -111,11 +121,11 @@ Kit kurulu olmayan makinede bu bekçiler yoktur. Proje listeleri kitin ayar dosy
 
 | Mekanizma | Ne yapar |
 |---|---|
-| **Başlangıç kapıları** | Kirli working tree, kurulmamış hook, kırık ana dal CI veya güncellenmemiş hafıza ile hiçbir oturum başlamaz |
+| **Başlangıç kapıları** | Kirli working tree, kurulmamış hook veya kırık ana dal CI ile hiçbir oturum başlamaz |
 | **Dört katmanlı hook** | Sır sızıntısı · direct push · kırık CI üstüne push · bir task'ın kodunun başka bir PR'a gömülmesi — dördü de `exit 1` |
 | **Boot provası** | "Servisleri ayağa kaldır" test konfigürasyonuyla tatmin edilebilir; kapanışta **gerçek dağıtım konfigürasyonu** zorunludur |
 | **Dış varsayım ön-uçuş kontrolü** | Kod yazılmadan önce plan/sürüm/platform/sözleşme varsayımları **kanıtla** doğrulanır |
-| **Bitiş kapısı** | Öz denetim yapılmadan, PR açılmadan, CI **sonuçlanmadan** ve hafıza güncellenmeden task "bitti" sayılmaz |
+| **Bitiş kapısı** | Öz denetim yapılmadan, PR açılmadan, CI **sonuçlanmadan** task "bitti" sayılmaz |
 | **Kapıdan önce demo** | Her faz kapısından önce boş kurulumdan, gerçek kullanıcı gibi uçtan uca demo; kaydı olmadan kapı kapanmaz |
 | **Yönetici yardımcı düzeni** | Opsiyonel: ana oturum aracıdır, yöneticilik ayrı bir alt ajandadır; bağımlılığı bitmiş task'lar ayrı worktree'lerde birlikte başlar |
 | **Kullanıcı düzeyi kit** | Ajanın oturum içindeki kuralları (model seçimi, heredoc yasağı, bağlam sınırı) bekçiyle zorlanır |

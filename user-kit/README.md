@@ -94,7 +94,7 @@ node user-kit/install.js --target /baska/dizin     # başka bir yapılandırma d
 
 Betik:
 
-- `hooks/` altını `<hedef>/hooks/`'a, `skills/` altını `<hedef>/skills/`'e kopyalar.
+- `hooks/` altını `<hedef>/hooks/`'a, `skills/` altını `<hedef>/skills/`'e, `helper/` altını `<hedef>/helper/`'a kopyalar.
 - Kural dosyasını yalnız hedefte yoksa kopyalar; varsa korur (proje listelerin içindedir). Kitinkini almak için `--force-rules`.
 - Var olan ve farklı bir dosyanın üstüne yazmadan önce onu `<hedef>/kit-backup/<zaman>/` altına kopyalar. Aynı dosyaya dokunmaz.
 - `settings.hooks.json`'ı hook yolu çözülmüş hâliyle `<hedef>/settings.hooks.json` olarak yazar.

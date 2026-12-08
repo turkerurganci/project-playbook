@@ -116,7 +116,8 @@ jobs:
       - run: bash .github/ci-run.sh PACKAGE_BUILD_CMD "7. Paketleme"
 
   # --------------------------------------------------------------------------
-  # 8. E2E — advisory.
+  # 8. E2E — advisory (broad scope). The main-flow browser test is the
+  # blocking "e2e-main" job below.
   #
   # continue-on-error + ci-gate.needs DISINDA: flaky bir E2E run'i merge'u
   # bloklamaz. Buna karsilik E2E harness KODU "1. Lint" ve "2. Build"
