@@ -25,7 +25,7 @@ Her alt ajanın `description`'ı bir etiketle başlar; `model` ve `effort` **bir
 | `[inceleme]` | İnceleme, plan, zor hata teşhisi | opus | high |
 | `[dogrulama]` | Bağımsız doğrulama | opus | high |
 | `[yeniden-dogrulama]` | FAIL sonrası yeniden doğrulama — kapsam görevin TAMAMI, hedefli kapsam yasak | opus | high |
-| `[dogrulama-orta]` / `[yeniden-dogrulama-orta]` | Yüksek risk dışı task'ın doğrulaması (yalnız projesi kitin ayar dosyasında bu düzene alınmışsa); yüksek riskli task'ta bekçi engeller | opus | medium |
+| `[dogrulama-orta]` / `[yeniden-dogrulama-orta]` | Yardımcı düzeni açık projede yüksek risk dışı task'ın doğrulaması; yüksek riskli task'ta bekçi engeller | opus | medium |
 | `[yonetici]` | Yönetici yardımcı (bkz. `helper/`); yalnız projede yardımcı düzeni açıkken | opus | medium/high |
 | `[fork]` | Yalnız sohbet bağlamı gereken iş (doğrulama ASLA) | miras | miras |
 

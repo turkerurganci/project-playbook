@@ -19,9 +19,9 @@ Kit **kullanıcı düzeyindedir**: Claude Code'un `~/.claude/settings.json` dosy
 | Katman | L4 | L5'in makinedeki kolu (`00 §A.4`) |
 | Davranış | Hatırlatır, **bloklamaz** | **Engeller**: araç çağrısını reddeder (`permissionDecision: deny`) ya da araca hata geri bildirimi verir (exit 2) |
 | Kapsam | Tek repo | Makinedeki bütün oturumlar (proje listesine bağlı kurallar hariç) |
-| Kural evi | Kural L1–L3'te yazılıdır | Kural L1–L4'te yazılıdır: bekçi kuralın yerine geçmez, yazılı kuralı zorlar |
+| Kural evi | Kural L1–L4'te yazılıdır | Kural L1–L4'te yazılıdır: bekçi kuralın yerine geçmez, yazılı kuralı zorlar |
 
-Bekçi engellediğinde ajana nedenini ve doğru yolu söyler (ileti Türkçedir). Bekçi bir kuralın **tek evi değildir**: zorladığı her kural metodolojide, talimatlarda ya da yardımcı düzeni talimatında yazılıdır. L5'in repo kolu (`scripts/git-hooks/`, CI) commit/push anında çalışır; kit onun yerine geçmez, onu atlatmayı engeller.
+Bekçi engellediğinde ajana nedenini ve doğru yolu söyler (ileti Türkçedir). Bekçi bir kuralın **tek evi değildir**: zorladığı her kural metodolojide, talimatlarda ya da skill'lerde yazılıdır; yardımcı düzeni talimatı (`user-kit/helper/`) yalnız işletim ayrıntısını taşır. L5'in repo kolu (`scripts/git-hooks/`, CI) commit/push anında çalışır; kit onun yerine geçmez, onu atlatmayı engeller.
 
 ---
 
