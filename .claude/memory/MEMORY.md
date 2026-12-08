@@ -2,7 +2,7 @@
 
 > **Bu dosya indeks + güncel durum snapshot'ıdır.** İçerik gömülmez — her hafıza ayrı bir dosyadır.
 > Ne buraya girer / ne L1–L5'e terfi eder: [`README.md`](README.md).
-> **Otoriter kaynak değildir** — task durumu için [`../../Docs/IMPLEMENTATION_STATUS.md`](../../Docs/IMPLEMENTATION_STATUS.md).
+> **Otoriter kaynak değildir** — durum için dönemin tracker'ı: doküman üretiminde [`../../Docs/PRODUCT_DISCOVERY_STATUS.md`](../../Docs/PRODUCT_DISCOVERY_STATUS.md), implementation'da [`../../Docs/IMPLEMENTATION_STATUS.md`](../../Docs/IMPLEMENTATION_STATUS.md).
 
 ---
 
@@ -18,6 +18,7 @@
 ## Güncel Durum
 
 > Kısa tut. Tarihsel detay `MEMORY_ARCHIVE.md`'ye taşınır (00 §G.2).
+> Doküman döneminde her oturum ve adım PR'ı bu bloğu **değiştirir** (eklemez; önceki adımın paragrafı arşive taşınır). Implementation'da yalnız faz kapısının kayıt PR'ı günceller (`INSTRUCTIONS.md` §7, §3.8).
 
 - **Son tamamlanan:** `<TXX — tek cümle + commit + PR>`
 - **Sırada:** `<TXX veya aşama>`
@@ -33,6 +34,7 @@
 |---|---|---|---|---|
 | | | | | |
 
+> Tabloyu task ya da doğrulama commit'i doldurmaz; faz kapısının kayıt PR'ı fazın task'larını ekler (`INSTRUCTIONS.md` §3.8).
 > Bu tablo şişmeye başladığında (yaklaşık 20 satırı geçince) eski satırlar `MEMORY_ARCHIVE.md`'ye taşınır.
 
 ---
