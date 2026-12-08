@@ -21,7 +21,15 @@
 |---|---|---|---|
 | 1 | | ✓ / ✗ / ~ / ? | komut + çıktı + commit |
 
-> `? Doğrulanamadı` **FAIL değildir** — kanıt eksikliğidir. FAIL'den ayrı tutulur.
+> `? Doğrulanamadı` **FAIL değildir** — kanıt eksikliğidir. FAIL'den ayrı tutulur. `~ Kısmi` PASS sayılmaz.
+
+### Öz denetim (bitiş kapısı 2)
+
+> PR açılmadan önce planın kabul kriterleri ve doğrulama kontrol listesinin **her** maddesi kendi diff'inde denetlenir. Devam ya da düzeltme turu bütün maddeleri yeniden denetler, yalnız kalanları değil. Eşitlik denetiminde kanıt ayırt edicidir: "hedef değiştirilince test kırıldı" deneyi satır başına yazılır.
+
+| Madde (kabul kriteri / KK) | Sonuç | Kanıt (dosya:satır, test adı, ayırt edicilik deneyi) |
+|---|---|---|
+| | ✓ / ✗ | |
 
 ## Test Sonuçları
 
@@ -50,10 +58,11 @@
 ## Commit & PR
 
 - **Branch:** `task/TXX-…`
-- **Commit:** `<hash>` — mesaj
+- **Commit:** `<hash>` — mesaj (yapımda dal ucu; faz kapısı squash SHA'ya çevirir)
 - **PR:** #NN
 - **CI:** ✓ / ✗ — run ID
-- **Post-merge run'lar:** *(validator doldurur — merge sonrası; bu satır ayrı bir `chore:` PR'ında veya sonraki task dalında güncellenir, doğrudan ana dala push edilmez)*
+- **Okunan `09` bölümleri:** …
+- **Post-merge run'lar:** *(merge sonrası; sonraki task dalı ya da faz kapısı kayıt PR'ı doldurur, doğrudan ana dala push edilmez)*
 
 ## Dış Varsayımlar
 
@@ -65,7 +74,7 @@
 
 ## Known Limitations / Follow-up
 
-> Ertelenen her kalem `Docs/DEFERRED_BACKLOG.md`'ye **yazılır**. Yalnız burada kalan iş buharlaşır.
+> Ertelenen her kalem backlog parçasına (`Docs/DEFERRED_BACKLOG.d/TXX.md`) **yazılır**. Yalnız burada kalan iş buharlaşır.
 
 | # | Kalem | Backlog ID | Neden ertelendi |
 |---|---|---|---|
@@ -74,5 +83,6 @@
 
 - **Working tree (Adım -1):** temiz / N dosya → karar
 - **Ana dal CI startup (Adım 0):** run ID'leri + conclusion
-- **Repo memory (bitiş kapısı 8):** güncellendi
+- **Ertelenmiş kalemler (hazırlık 3):** hedefi bu task olan kalemler ve karşılıkları / yok
+- **Ortak kayıt satırları ve repo memory (bitiş kapısı 9):** dokunulmadı; changelog parçası `Docs/STATUS_CHANGELOG.d/TXX.md`
 - **Diğer:**
