@@ -2,7 +2,7 @@
 
 **Fikirden çalışan MVP'ye, bir AI ajanıyla.** Uygulama- ve teknoloji-bağımsız bir GitHub template.
 
-**Sürüm:** v1.2.0 (2026-12-08) · **Doküman dili:** Türkçe · **Kod dili:** İngilizce
+**Sürüm:** v2.0.0 (2026-12-08) · **Doküman dili:** Türkçe · **Kod dili:** İngilizce
 
 ---
 

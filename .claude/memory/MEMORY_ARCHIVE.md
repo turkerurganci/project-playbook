@@ -6,8 +6,8 @@
 
 ---
 
-## `<Aşama adı ya da faz aralığı>` (`<YYYY-AA-GG – YYYY-AA-GG>`)
+## `<Aşama adı ya da faz aralığı>` (`<başlangıç tarihi – bitiş tarihi>`)
 
-> Taşındı: `<YYYY-AA-GG>`, `<hangi adımda ya da kapıda>`.
+> Taşındı: `<taşınma tarihi>`, `<hangi adımda ya da kapıda>`.
 
 - `<taşınan paragraf>`

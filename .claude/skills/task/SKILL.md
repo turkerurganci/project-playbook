@@ -71,7 +71,7 @@ gh run list --branch main --status completed --limit 3 --json databaseId,conclus
 1. **Task tanımını oku** — `Docs/11_IMPLEMENTATION_PLAN.md`'den `hedef` task'ın: adı, bağımlılıkları, doküman referansları, kabul kriterleri, test beklentisi, doğrulama kontrol listesi. Plan büyükse bütün okunmaz: başlık notundaki **okuma tablosunun** komutlarıyla yalnız task bloğu, matris satırları ve fazın ek kontrol satırı okunur. `Docs/09_CODING_GUIDELINES.md` de başlık notunun okuma tablosuyla okunur (çekirdek bölümler + task'ın `Dokümanlar` alanının saydığı bölümler).
 
 2. **Bağımlılık kontrolü** — `Docs/IMPLEMENTATION_STATUS.md`'de bağımlı task'lar `✓ Tamamlandı` mı? Değilse proje sahibine bildir, task başlatılmaz.
-   - **Bütün kabul kriterleri proje sahibinin sağlayacağı dış girdiye bağlıysa** (hesap, test ortamı, yazılı teyit) task başlatılmaz: status'ta `⛔ BLOCKED` (`EXTERNAL_BLOCKER` — sahip girdisi) olur; faz kapısı o ölçütün gözlem payını açık risk olarak yazar (`skills/gate-check` ön kontrol).
+   - **Bütün kabul kriterleri proje sahibinin sağlayacağı dış girdiye bağlıysa** (hesap, test ortamı, yazılı teyit) task başlatılmaz: alt tür `OWNER_INPUT`, status'ta `⬚ Bekliyor (sahip girdisi)` olur — `⛔` değil (`00 §D.8`); faz kapısı o ölçütün gözlem payını açık risk olarak yazar (`skills/gate-check` ön kontrol).
 
 3. **Ertelenmiş kalemleri listele** — hedefi bu task olan backlog kalemleri ilk adımda bulunur ve kod planına katılır (sonradan öz denetimde toplu çıkarsa task bir tur daha bölünür):
    ```bash
@@ -207,7 +207,7 @@ Aşağıdaki **dokuz maddenin hepsi ✓** olmadan task "yapım bitti" sayılmaz 
 ## BLOCKED durumunda
 
 1. Çalışmayı durdur.
-2. Alt türü belirle: `SPEC_GAP` / `DEPENDENCY_MISMATCH` / `PLAN_CORRECTION_REQUIRED` / `EXTERNAL_BLOCKER`.
+2. Alt türü belirle: `SPEC_GAP` / `DEPENDENCY_MISMATCH` / `PLAN_CORRECTION_REQUIRED` / `EXTERNAL_BLOCKER` / `OWNER_INPUT`. `OWNER_INPUT`'ta 4. adımdaki işaret `⛔ BLOCKED` değil, `⬚ Bekliyor (sahip girdisi)` olur (`00 §D.8`).
 3. `Docs/TASK_REPORTS/TXX_REPORT.md`'yi [`_TEMPLATE_BLOCKED.md`](../../../Docs/TASK_REPORTS/_TEMPLATE_BLOCKED.md) şablonuyla oluştur.
 4. `Docs/IMPLEMENTATION_STATUS.md`'de durumu `⛔ BLOCKED` yap.
 5. Proje sahibine sun: neden, etki analizi, çözüm önerileri.

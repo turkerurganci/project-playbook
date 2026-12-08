@@ -141,7 +141,8 @@ jobs:
   # tarayici testi uyari olarak kalmaz: ci-gate.needs ICINDEDIR, kirilinca
   # merge durur. Kapsami dar tutulur (tek tarayici motoru, tek akis) ki sure
   # ve kararsizlik sinirli kalsin; genis kapsam "8. E2E (advisory)"de kosar.
-  # Komut: ci-commands.env E2E_MAIN_CMD.
+  # Komut: ci-commands.env E2E_MAIN_CMD. E2E katmani kurulana kadar PENDING
+  # (yalniz bu anahtar): yuksek sesli uyari + gecer; faz kapisi izler.
   # --------------------------------------------------------------------------
   e2e-main:
     name: 8. E2E ana akis (blocking)

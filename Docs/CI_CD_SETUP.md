@@ -53,6 +53,8 @@ tüm zorunlu job'lar ─┘
 
 **Neden:** Hiçbir şey çalıştırmayan yeşil bir pipeline, bu playbook'un önlemek için var olduğu "yanıltıcı yeşil CI" defektinin ta kendisidir. Bir katman bu projede gerçekten yoksa komut yerine `NOT_APPLICABLE` yazılır — böylece "yok" kararı **açık** olur, sessiz kalmaz.
 
+**Tek geçici değer — `E2E_MAIN_CMD=PENDING`:** E2E katmanını çoğu zaman bir faz task'ı kurar, kurulum ise ondan önce biter. Bu ara için yalnız `E2E_MAIN_CMD`'ye `PENDING` yazılabilir: `ci-run.sh` yüksek sesle uyarır ve adımı geçer. Öteki anahtarlarda `PENDING` tanımsızdır (komut olarak çalışır ve kırılır). E2E katmanını kuran task değeri gerçek komutla değiştirir; faz kapısı `PENDING`'i her kapıda açık risk yazar, son fazın kapısında `PENDING` ise kapı FAIL (`skills/gate-check`).
+
 ---
 
 ## 3. İlk kurulum adımları

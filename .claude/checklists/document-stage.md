@@ -1,6 +1,6 @@
 # Doküman Üretim Aşaması — İşletim Checklist'i
 
-**Katman:** L4 (checklist) | **Playbook:** v1.2.0 | **Son güncelleme:** 2026-12-08
+**Katman:** L4 (checklist) | **Playbook:** v2.0.0 | **Son güncelleme:** 2026-12-08
 
 > **Bu neden skill değil?**
 > Doküman üretimi projeden projeye en çok değişen dönemdir ve bu adımlar bir referans projede

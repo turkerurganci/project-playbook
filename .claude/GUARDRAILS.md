@@ -1,6 +1,6 @@
 # AI Sınırları ve Yasakları
 
-**Katman:** L3 | **Playbook sürümü:** v1.2.0 | **Son güncelleme:** 2026-12-08
+**Katman:** L3 | **Playbook sürümü:** v2.0.0 | **Son güncelleme:** 2026-12-08
 
 > Bu dosya "yapılmayacaklar"ı tanımlar. Yapılacaklar [`INSTRUCTIONS.md`](INSTRUCTIONS.md)'de.
 

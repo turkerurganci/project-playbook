@@ -268,7 +268,7 @@ Koşullar: severity **KRİTİK olamaz** · proje sahibinin **o risk için** aç�
 
 - Bir FAIL düzeltilirken bağımsız task'ların doğrulaması devam eder.
 - Düzeltme **2 iterasyonda** çözülemezse proje sahibine eskale edilir: kapsam daraltma, alternatif yaklaşım veya kabul edilmiş risk. İterasyon, bir düzeltme ve onu izleyen tam yeniden doğrulamadır; iterasyonlar doğrulama raporlarının başlığındaki tur numarasından sayılır.
-- **BLOCKED, FAIL değildir:** doğrulama yapılamıyorsa (kod eksik, dal yok, önceki task'ın borcu) BLOCKED verilir ve alt türü yazılır (`SPEC_GAP`, `DEPENDENCY_MISMATCH`, `PLAN_CORRECTION_REQUIRED`, `EXTERNAL_BLOCKER`; 00 §D.8).
+- **BLOCKED, FAIL değildir:** doğrulama yapılamıyorsa (kod eksik, dal yok, önceki task'ın borcu) BLOCKED verilir ve alt türü yazılır (`SPEC_GAP`, `DEPENDENCY_MISMATCH`, `PLAN_CORRECTION_REQUIRED`, `EXTERNAL_BLOCKER`, `OWNER_INPUT`; 00 §D.8). `OWNER_INPUT` tracker'da `⛔` değil, "bekliyor (sahip girdisi)" diye işaretlenir (00 §D.8).
 
 ---
 

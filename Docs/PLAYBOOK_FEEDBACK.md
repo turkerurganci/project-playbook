@@ -30,6 +30,8 @@
 
    Komuttaki kurulum tarihi yer tutucusu kurulum commit'inin tarihidir (yıl-ay-gün); kurulumda doldurulur.
 
+   Listedeki her dosyada kurallar tek tek karşılaştırılır (her kuralın açıklama yorumu, `agent-rules.json` anahtarları ve `checklist` maddeleri); dosyanın listede olması yetmez (`00 §K.1`).
+
 **Durum sözlüğü:** `Uygulandı` — bu repoda uygulandı, playbook'a gidecek · `Aday` — henüz karara bağlanmadı, kapısı satırda · `Onay bekliyor` — metodoloji değişikliği, proje sahibinin onayında · `Öneri` — proje dışı dosyaya (`~/.claude`) bilgi olarak yazılan öneri, bu repoda uygulanmaz · `Reddedildi` — proje sahibi bu repoda uygulanmamasına karar verdi; satır kalır ve gönderimde kararıyla birlikte gider · `Projeye özgü?` — gönderirken ayıklanacak · `Gönderildi`
 
 ---

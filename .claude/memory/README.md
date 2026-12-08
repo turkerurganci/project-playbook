@@ -1,6 +1,6 @@
 # Hafıza Katmanı — Ne Buraya Girer, Ne Girmez
 
-**Katman:** L4 | **Playbook sürümü:** v1.2.0 | **Son güncelleme:** 2026-12-08
+**Katman:** L4 | **Playbook sürümü:** v2.0.0 | **Son güncelleme:** 2026-12-08
 
 ---
 

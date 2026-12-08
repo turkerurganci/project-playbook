@@ -41,4 +41,3 @@ scripts/git-hooks/commit-msg text eol=lf
 #   - Better than union: task PRs do not write to shared files at all (task
 #     records go to per-task part files; the gate or the merging side compiles).
 Docs/STATUS_CHANGELOG.md   merge=union
-.claude/memory/MEMORY.md   merge=union

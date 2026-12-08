@@ -18,10 +18,11 @@
 | Simge | Durum | Açıklama |
 |---|---|---|
 | ⬚ | Bekliyor | Henüz başlanmadı |
+| ⬚ | Bekliyor (sahip girdisi) | `OWNER_INPUT`: bütün kabul kriterleri proje sahibinin girdisine bağlı; `⛔` değildir (`00 §D.8`) |
 | ⏳ | Devam ediyor | Yapım chat'inde aktif |
 | ✓ | Tamamlandı | Doğrulama PASS, merge edildi |
 | ✗ | FAIL | Doğrulama başarısız |
-| ⛔ | BLOCKED | İlerleyemiyor (alt tür belirtilir; bütün kabul kriterleri proje sahibinin girdisine bağlıysa `EXTERNAL_BLOCKER — sahip girdisi`) |
+| ⛔ | BLOCKED | İlerleyemiyor (alt tür belirtilir: `SPEC_GAP`, `DEPENDENCY_MISMATCH`, `PLAN_CORRECTION_REQUIRED`, `EXTERNAL_BLOCKER`) |
 
 **Doğrulama durumları:** ✓ PASS / ✗ FAIL / ⛔ BLOCKED
 **Detaylı raporlar:** `Docs/TASK_REPORTS/TXX_REPORT.md`

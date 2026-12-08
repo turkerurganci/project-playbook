@@ -1,6 +1,6 @@
 # Oturum Hook'ları (opsiyonel)
 
-**Katman:** L4 — **L5 değil.** | **Playbook sürümü:** v1.2.0 | **Son güncelleme:** 2026-12-08
+**Katman:** L4 — **L5 değil.** | **Playbook sürümü:** v2.0.0 | **Son güncelleme:** 2026-12-08
 
 ---
 

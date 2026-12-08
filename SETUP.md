@@ -1,6 +1,6 @@
 # SETUP — 0. Gün Kurulum Checklist'i
 
-**Playbook sürümü:** v1.2.0 · **Son güncelleme:** 2026-12-08
+**Playbook sürümü:** v2.0.0 · **Son güncelleme:** 2026-12-08
 
 > Bu template "Use this template" ile klonlandıktan sonra **bir kez** işletilir.
 > Doldurulan her parametre kalıcıdır; değiştirilmesi rejim değişikliğidir ve proje sahibi onayı gerektirir (GUARDRAILS §2).
@@ -72,7 +72,7 @@
   - `MIGRATION_DRYRUN_CMD` *(yoksa `NOT_APPLICABLE`)*
   - `PACKAGE_BUILD_CMD` *(yoksa `NOT_APPLICABLE`)*
   - `E2E_CMD` *(geniş E2E, advisory; uçtan uca faza kadar boş kalabilir)*
-  - `E2E_MAIN_CMD` *(ana akışın dar tarayıcı testi, **bloklayıcı**; E2E katmanı kurulana kadar boş kalabilir, tarayıcı arayüzü yoksa `NOT_APPLICABLE` — `Docs/CI_CD_SETUP.md` §1, "E2E ana akış bloklayıcıdır" paragrafı)*
+  - `E2E_MAIN_CMD` *(ana akışın dar tarayıcı testi, **bloklayıcı**; E2E katmanı henüz kurulmadıysa **`PENDING`** yazılır — boş bırakılmaz, boş değer `SETUP_COMPLETE=true` iken CI'ı FAIL eder. `PENDING` yalnız bu anahtar için tanımlıdır: CI yüksek sesle uyarır ve adımı geçer; E2E katmanını kuran task onu gerçek komutla değiştirir; faz kapısı `PENDING`'i her kapıda açık risk olarak yazar, son fazın kapısında hâlâ `PENDING` ise kapı FAIL (`skills/gate-check`). Tarayıcı arayüzü yoksa `NOT_APPLICABLE` — `Docs/CI_CD_SETUP.md` §1, "E2E ana akış bloklayıcıdır" paragrafı)*
 - [ ] İmaj üreten projede `PACKAGE_BUILD_CMD` imaj sabitleme denetimiyle başlar; örnek: `PACKAGE_BUILD_CMD=bash scripts/ci/check-image-pins.sh && <imaj derleme komutu>` (`scripts/ci/README.md`)
 - [ ] `.github/dependabot.yml`'e yığının paket ekosistemi eklendi (ör. `npm`, `nuget`, `pip`, `docker`); şablon yalnız `github-actions` ile gelir
 - [ ] `.github/workflows/ci.yml` içindeki her job'a **runtime kurulum adımları** eklendi (dil/SDK kurulumu, bağımlılık cache'i)
@@ -140,7 +140,7 @@
   > Referans projede birincil/yedek ayrımı ilk önerildiğinde proje sahibi bu dosyanın olduğu gibi kalmasını seçti; ikinci model kuralı (sıra, sağlık çağrısı, tur bölünmezliği) yazılınca birincil ve yedek satırları kurulum belgesine girdi.
 - [ ] Paylaşılan ajan ayarları gözden geçirildi (`.claude/settings.json` izlenir; `settings.local.json` kişiseldir)
 - [ ] `Docs/PRODUCT_DISCOVERY_STATUS.md` açıldı, doküman durumu tablosu hazır
-- [ ] `Docs/PLAYBOOK_FEEDBACK.md` açıldı: başlıktaki proje adı, kurulduğu playbook sürümü ve tamlık ağı komutlarındaki `<kurulum-commit>` / `<kurulum-tarihi>` yer tutucuları dolduruldu (`00 §K.1`)
+- [ ] `Docs/PLAYBOOK_FEEDBACK.md` açıldı: başlıktaki proje adı ve "Son güncelleme" tarihi, kurulduğu playbook sürümü ve tamlık ağı komutlarındaki `<kurulum-commit>` / `<kurulum-tarihi>` yer tutucuları dolduruldu (`00 §K.1`)
 - [ ] İlk oturum `.claude/checklists/document-stage.md` ile başlatıldı (Aşama 1 — Product Discovery)
 - [ ] Bu dosyadaki tamamlanan maddeler commit'lendi (`chore: setup`)
 
@@ -150,8 +150,8 @@
 
 | # | Kontrol | Nasıl |
 |---|---|---|
-| 1 | CI yeşil ve **gerçekten bir şey çalıştırıyor** | PR açıp job loglarına bak — "adım atlandı" uyarısı kalmamalı |
-| 2 | `SETUP_COMPLETE=true` | `.github/ci-commands.env` |
+| 1 | CI yeşil ve **gerçekten bir şey çalıştırıyor** | PR açıp job loglarına bak — "adım atlandı" uyarısı kalmamalı. Tek istisna `E2E_MAIN_CMD=PENDING` uyarısı (E2E katmanı henüz yok, §4); bu durum kayıt tablosuna yazılır ve faz kapısı onu açık risk olarak izler |
+| 2 | `SETUP_COMPLETE=true` | `.github/ci-commands.env` — boş komut kalmadı; her anahtar gerçek komut, `NOT_APPLICABLE` ya da (yalnız `E2E_MAIN_CMD`) `PENDING` |
 | 3 | Hook'lar aktif | `git config core.hooksPath` |
 | 4 | Direct push bloklanıyor | `git push origin main` |
 | 5 | Guard job çalışıyor | Ana dala bir PR merge edip Actions'ta `0. Guard` sonucuna bak |
@@ -159,7 +159,7 @@
 | 7 | **Kurulum yer tutucusu kalmadı** | Aşağıdaki komut boş dönmeli — muafiyet tablosu altta |
 | 8 | Tarih yer tutucusu kalmadı | `grep -rn 'YYYY-AA-GG' Docs/ .claude/` — yalnız **şablon** dosyalarında (`_TEMPLATE*.md`) kalmalı |
 | 9 | İkinci AI atandı | Aşağıdaki kayıt tablosunda birincil ve yedek yöntem satırları dolu |
-| 10 | Kullanıcı düzeyi kit kurulu | `user-kit/README.md`'deki kontrol komutu; kayıt tablosunda kit satırı dolu |
+| 10 | Kullanıcı düzeyi kit kurulu | `user-kit/README.md`'deki kontrol yolu; kayıt tablosunda kit satırı dolu |
 
 **Kontrol 7 komutu:**
 
@@ -179,6 +179,7 @@ grep -rn '`<[^>]*>`' Docs/ .claude/ \
 > | `STATUS_CHANGELOG.md` | İlk status taşıması (biçim örneği) |
 > | `DEBT_CLOSURE_PLAN.md` | Dönem 3 — borç kapatma (00 §I) |
 > | `.claude/memory/MEMORY.md` | Doküman döneminde her adımın `docs:` PR'ı, Implementation döneminde faz kapısı kayıt PR'ı (00 §G.4). "Proje Özeti" bloğu bunun istisnası — onu §1'in checkbox'ı kurulumda kapatır |
+> | `.claude/memory/MEMORY_ARCHIVE.md` | Biçim örneği — doldurulmaz; ilk taşımada (Güncel Durum paragrafı arşive taşınırken) altına gerçek bölüm eklenir (00 §G.2). Kontrol 7 komutundaki `memory/MEMORY` deseni bu dosyayı da kapsar |
 > | `.claude/skills/*.md` | Çıktı biçimi örnekleri — doldurulmaz |
 >
 > `SETUP.md` taramaya **dahil değildir**: §1 ve §8'deki `<PROJE>` geçişleri yer tutucu değil, yer tutucuyu *tarif eden* talimattır. Kurulumda temizlenmesi gereken asıl hedef `.claude/CONTEXT.md` §1/§3'tür.
@@ -198,3 +199,4 @@ grep -rn '`<[^>]*>`' Docs/ .claude/ \
 | İkinci AI — yedek yöntem *(araç, açık model adı, sağlık çağrısı koşulu)* | | |
 | Kullanıcı düzeyi kit *(kurulu sürüm, bu projenin eklendiği proje listeleri)* | | |
 | `SETUP_COMPLETE=true` tarihi | | |
+| `E2E_MAIN_CMD` durumu *(gerçek komut / `NOT_APPLICABLE` / `PENDING` — `PENDING` ise kuracak task)* | | |

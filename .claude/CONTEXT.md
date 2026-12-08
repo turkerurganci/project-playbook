@@ -1,6 +1,6 @@
 # Proje Bağlamı ve Klasör Haritası
 
-**Katman:** L3 | **Playbook:** v1.2.0 | **Son güncelleme:** 2026-12-08
+**Katman:** L3 | **Playbook:** v2.0.0 | **Son güncelleme:** 2026-12-08
 
 ---
 
@@ -48,7 +48,7 @@ Bir dosyanın nerede olduğunu öğrenmek için dosya sistemine bak. Bir klasör
 | `Docs/IMPLEMENTATION_STATUS.md` | **Task durumu için tek otoriter kaynak** | Her task doğrulaması sonrası (validator) |
 | `Docs/STATUS_CHANGELOG.md` | Status dosyasının tarihsel arşivi | Faz kapısı ve chore/kayıt PR'ları (parçaları aktarır) |
 | `Docs/STATUS_CHANGELOG.d/` | Task başına changelog parçaları (`<TXX>.md`) — paralel PR'ların ortak satırda çakışmaması için | Task ve doğrulama commit'leri yazar; faz kapısı aktarıp siler |
-| `Docs/DEFERRED_BACKLOG.md` | Ertelenen her işin tek listesi | Validator ve gate bulguları geldikçe |
+| `Docs/DEFERRED_BACKLOG.md` | Ertelenen her işin tek listesi | Faz kapısı (parçaları derler) |
 | `Docs/DEFERRED_BACKLOG.d/` | Task başına yeni backlog kalemi parçaları (`<TXX>.md`) | Task ve doğrulama commit'leri yazar; faz kapısı aktarıp siler |
 | `Docs/DEBT_CLOSURE_PLAN.md` | MVP borç kapatma iş paketleri | Borç kapatma döneminde |
 | `Docs/BYPASS_LOG.md` | Disiplin bypass kayıtları | **Otomatik** (git hook) |

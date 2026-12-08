@@ -1,6 +1,6 @@
 # Project Playbook — Metodoloji
 
-**Versiyon: v1.2.0** | **Bağımlılıklar:** Yok (kök doküman) | **Son güncelleme:** 2026-12-08
+**Versiyon: v2.0.0** | **Bağımlılıklar:** Yok (kök doküman) | **Son güncelleme:** 2026-12-08
 
 > Bu doküman bir yazılım projesini **fikirden çalışan MVP'ye** taşıyan yöntemin tamamıdır:
 > doküman üretimi, implementasyon, doğrulama, borç kapatma ve kapanış.
@@ -81,7 +81,7 @@ Uzun bir aşamada ya da fazda yöneticinin işi — sıradaki adımı temiz bağ
 - **Yönetici ayrı bir alt ajandır (yardımcı).** Adımları işçilere verir, sonucu işçinin dönüş metninden değil dosyadan ve betik sayımından okur; CI yeşilse ajanın açtığı `docs:`/`chore:` PR'larını merge eder. Task PR'ının merge kapısı değişmez: validator'ın PASS'i (§D.9).
 - **Düzen proje sahibinin açık sözüyle açılır ve açıldıktan sonra kalıcıdır.** Her aşama ya da faz açılışında yeniden sorulmaz; kapatmak da proje sahibinin kararıdır. Açıkken adım bitince sıradaki adım sorulmadan başlar.
 - **Durulan yerler azdır.** Proje sahibinden cevap beklenen yalnız çok kritik sorular, gösterilmemiş ⚠ kararların listesi (§C.2) ve metodoloji, `CLAUDE.md`, `SETUP.md` önerileridir; bir de geri alınamaz işlemler. Ayrıntılı işletim kuralları `.claude/INSTRUCTIONS.md` "Onay ekonomisi" bölümünde, yardımcının ve işçilerin talimat şablonları `user-kit/helper/` altındadır.
-- **Proje sahibinin soru beklemediği dönemde yönetici kurala en uygun seçenekle karar verir.** Gerekçeyi kayda yazar ve devam eder; kural dışı yol — bekçiyi atlatmak, doğrulamasız merge, daraltılmış yeniden doğrulama — seçilmez. Yalnız proje sahibinin fiziksel olarak verebileceği girdi (sunucu, hesap, sır, sözleşme, para harcayan işlem) beklenir; o task "sahip girdisi bekliyor" diye işaretlenir (§D.8) ve bağımsız işlerle devam edilir.
+- **Proje sahibinin soru beklemediği dönemde yönetici kurala en uygun seçenekle karar verir.** Gerekçeyi kayda yazar ve devam eder; kural dışı yol — bekçiyi atlatmak, doğrulamasız merge, daraltılmış yeniden doğrulama — seçilmez. Yalnız proje sahibinin fiziksel olarak verebileceği girdi (sunucu, hesap, sır, sözleşme, para harcayan işlem) beklenir; o task `OWNER_INPUT` olur ve "bekliyor (sahip girdisi)" diye işaretlenir (§D.8) ve bağımsız işlerle devam edilir.
 - **Faz içi paralel task.** Bağımlılıklarının hepsi bitmiş (✓) olan task'lar birlikte, her biri ayrı worktree'de başlar. Hazır listeyi yönetici yorumlamaz, betikten alır; kural kullanıcı düzeyi kitin bekçisiyle zorlanır (`user-kit/README.md`). Merge'ler yine tek tek yapılır.
 
 **Alt ajan modeli işe göre seçilir.** Mekanik iş (sayma, listeleme, varlık kontrolü) önce betikle, betik yazılamıyorsa en ucuz modelde; bulgu bulan ve metin yazan iş orta modelde; bulgu doğrulaması ve yönetici güçlü modelde koşar. Maliyet düzeni dört alışkanlıktır: özet ↔ ayrıntı taraması, doğrulanmış bulguların toplu uygulanması, mekanik işin betikle yapılması ve ajana yalnız gereken kapsamın dosyayla verilmesi. Bulgu doğrulaması seviyeye göre gruplanır: yüksek seviyeli bulgu tek tek, orta ve düşük seviyeliler aynı bölümden küçük gruplarla. Etiket–model–efor tablosu kitin ayar dosyasındadır ve bekçi zorlar. *Referans projede maliyet düzeni denemesinin önerileriyle birlikte ayrı bir ölçüm tablosu da önerildi; proje sahibi bu öneriyi reddetti ve tablo bırakıldı. Belirteç tüketimi ajanların kendi bildiriminden değil, kitin merge denetiminin kayıt dosyalarından ölçülür.*
@@ -374,7 +374,7 @@ Task commit'leri `TXX: ...` ile başlar; task'a ait olmayan işler `chore:`/`doc
 | `EXTERNAL_BLOCKER` | Dış bağımlılık (erişim, hesap, kota) |
 | `OWNER_INPUT` | Task'ın **bütün** kabul kriterleri proje sahibinin sağlayacağı dış girdiye (hesap, test ortamı, sunucu, yazılı teyit) bağlı |
 
-**Sahip girdisi bekleyen task (`OWNER_INPUT`):** Bütün kriterleri sahibin girdisine bağlı task için yapım işçisi açılmaz; task tracker'da "bekliyor (sahip girdisi)" diye işaretlenir ve bağımsız task'larla devam edilir. Faz kapısı o kriterlerin girdisiz denetlenebilen (çevrimdışı) payını denetler, gözlem payını kabul edilen risk olarak raporuna yazar ve sonraki faz açılabilir. Ayrıntı `gate-check` skill'indedir.
+**Sahip girdisi bekleyen task (`OWNER_INPUT`):** Bütün kriterleri sahibin girdisine bağlı task için yapım işçisi açılmaz; task tracker'da `⬚ Bekliyor (sahip girdisi)` diye işaretlenir ve bağımsız task'larla devam edilir. **Bu alt türün tracker işareti `⛔` değildir:** öteki alt türler `⛔ BLOCKED` ile yazılır, `OWNER_INPUT` yalnız "bekliyor (sahip girdisi)" ile; faz kapısının "BLOCKED varsa başlamaz" kuralına takılmaz. Adın ve işaretin tek evi burasıdır; öteki dosyalar buna işaret eder. Faz kapısı o kriterlerin girdisiz denetlenebilen (çevrimdışı) payını denetler, gözlem payını kabul edilen risk olarak raporuna yazar ve sonraki faz açılabilir. Ayrıntı `gate-check` skill'indedir.
 
 Akış: **kayıt** (BLOCKED raporu) → **etki analizi** (hangi doküman/task etkileniyor) → **proje sahibine sunum** (çözüm önerileriyle) → **karar** (doküman düzeltmesi / plan güncellemesi / task yeniden tanımı / erteleme) → **güncelleme** → **devam**.
 
@@ -753,7 +753,7 @@ Prova sonucu `DEPLOY_RUNBOOK.md`'ye yazılır: ne çalıştı, ne kırıldı, ha
 
 > Bu bölüm §K uyarınca **her aşama ve her faz kapanışında** doldurulur. Boş bırakılmış bir öğrenim satırı, kapanmamış bir gate demektir. Proje sahibinin onaylamadığı desen önerisi için satır boş kalmaz: "desen önerisi onaylanmadı — aşama raporunda" yazılır (§K, 3. adım).
 
-### N.0 Referans projenin desenleri (playbook v1.2.0)
+### N.0 Referans projenin desenleri (playbook v2.0.0)
 
 Bu playbook'un doküman döneminin baştan sona işletildiği referans projede her aşamanın kapanışında terfi eden desenler. Yeni proje kendi desenlerini N.1–N.3'e yazar; buradakiler kanıtıyla birlikte devralınan başlangıç bilgisidir. Bir desenin dayandığı kural, ilgili skill'de ve checklist'te yazılıdır.
 
@@ -767,7 +767,7 @@ Bu playbook'un doküman döneminin baştan sona işletildiği referans projede h
 6. **Sorulmadan kaydedilen kararın listesi kapı ister.** Öneriyle kayıt, konu başına tek mesaj ve toplu onay workshop'u hızlandırdı (on bir konu dokuz mesajda, on altı konu tek oturumda); ama gösterilmeyen kararların listesi iki kez kapısız kaldı ve ancak sonraki bir adımda yakalandı.
 7. **Devrin adı yazılır, kapanışı aranır.** Bir karar işi türüyle devrettiğinde ("otomasyon") aday listesi onu görmedi; devralan konu yalnız biçimi kurup değeri yazmadığında devir açık kaldı. Blok kapanış taraması devrin varlığını değil kapanışını arar.
 8. **Süreç kararları karar kaydında doğar ama orada kalamaz.** Aşamanın on üç süreç kararı yalnız kayıtta yaşıyordu; kayıt arşivlenince otoriterliği biter. Aşama kapanışının öğrenim terfisi bu kararları da tarar.
-9. **Her doküman şablonu bir "Açık kararlar" bölümü taşımalıdır.** Yalnız ürün gereksinimleri şablonunda vardı; vizyon ve kapsam dokümanlarının açık kalemi için kural var olmayan bir bölüme işaret etti. Şablona bölüm eklenene kadar böyle bir dokümanın açık kalemi tracker'da kalır.
+9. **Şablonun açık kalemi için bir yer tanımlı olmalıdır — bölüm ya da çevre kural; bu sürüm çevre kuralı seçti (`PRODUCT_DISCOVERY_STATUS.md` §4).** Yalnız ürün gereksinimleri şablonunda "Açık kararlar" bölümü vardı; vizyon ve kapsam dokümanlarının açık kalemi için kural var olmayan bir bölüme işaret etti. Bölüm taşımayan dokümanın açık kalemi tracker'da kalır.
 
 **Aşama 2 — Kullanıcı akışları.**
 
@@ -871,4 +871,4 @@ Bu playbook'un doküman döneminin baştan sona işletildiği referans projede h
 
 ---
 
-*Project Playbook — Metodoloji v1.2.0*
+*Project Playbook — Metodoloji v2.0.0*

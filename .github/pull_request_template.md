@@ -4,7 +4,7 @@ PR kurallari (00 §D.4):
 - Baska bir task'in PR'ina commit gomulmez (bundled-PR yasagi).
 - CI pipeline gecmeden merge yasak.
 - Bagimsiz validator PASS olmadan merge yasak.
-- Merge'u validator chat yapar; yapim chat'i PR'i acik birakir.
+- Merge'u validator chat yapar; yapim chat'i PR'i acik birakir. Istisna: yonetici yardimci duzeninde merge'u, izole dogrulama ajani PASS verdikten sonra yardimci yapar (00 §D.9, 09 §21.3).
 -->
 
 ## Task / Konu
@@ -40,7 +40,7 @@ PR kurallari (00 §D.4):
 ## Disiplin Kapilari
 - [ ] Dal izolasyon check temiz (`git log main..HEAD` yalniz bu task'in TXX'i)
 - [ ] CI run **tamamlandi** ve `success`
-- [ ] Repo memory'de TXX satiri var
+- [ ] Ortak kayit satirlarina ve repo hafizasina dokunulmadi (00 §F.5 madde 9)
 - [ ] Rapor + status commit'lendi (merge ONCESI)
 - [ ] Ortak belgelere satir eklenmedi (degisiklik gunlugu, ortak tablo, sayac, tracker'in "son guncelleme" satiri); task kaydi task'in parca dosyasinda — ortak ozeti faz kapisi ya da birlestiren taraf derler
 - [ ] PR'in hedef dali `main`; PR'in bas commit'i dalin ucunu gosteriyor (gostermiyorsa PR kapatilip yeniden acilir)
