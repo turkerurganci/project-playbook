@@ -175,17 +175,17 @@ if (require.main === module) {
           log([new Date().toISOString(), 'UYARI', input.session_id, input.cwd, tool, '-', '-', '-', cmd.slice(0, 160), 'agent=' + input.agent_id, 'komut harness tarafindan arka plana alindi (on plan beklemesi bozuldu)']);
         }
         // The MERGE record follows the guard's detection (quoted text, grep, commit message do not count);
-        // a failed command is recorded as MERGE-HATA. On an already merged PR gh may warn and exit 0:
-        // MERGE-ZATEN is not a record.
+        // a failed command is recorded as MERGE-FAILED. On an already merged PR gh may warn and exit 0:
+        // MERGE-ALREADY is not a record.
         if ((tool === 'Bash' || tool === 'PowerShell') && mergeHit(cmd, input.cwd)) {
           let pms = parseMerges(cmd);
           if (!pms.length) pms = parseMerges(cmd, true);
           if (!pms.length) pms = [{ pr: (/\/pulls\/(\d+)\/merge\b/.exec(cmd) || [])[1] || '', repo: '' }];
           const failed = input.hook_event_name === 'PostToolUseFailure';
           const already = /already merged|was already merged|is already merged/i.test(respText + JSON.stringify(resp));
-          const kind = already ? 'MERGE-ZATEN' : failed ? 'MERGE-HATA' : 'MERGE';
+          const kind = already ? 'MERGE-ALREADY' : failed ? 'MERGE-FAILED' : 'MERGE';
           for (const pm of pms) {
-            log([new Date().toISOString(), kind, input.session_id, input.cwd, tool, '-', '-', '-', cmd.slice(0, 160), input.agent_id ? 'agent=' + input.agent_id : 'ana', 'pr=' + pm.pr + (pm.repo ? ' repo=' + pm.repo : '')]);
+            log([new Date().toISOString(), kind, input.session_id, input.cwd, tool, '-', '-', '-', cmd.slice(0, 160), input.agent_id ? 'agent=' + input.agent_id : 'main', 'pr=' + pm.pr + (pm.repo ? ' repo=' + pm.repo : '')]);
           }
           const repoDir = rules.parallelTasks && rules.parallelTasks.repoDir;
           if (kind === 'MERGE' && repoDir) forwardMain(repoDir);

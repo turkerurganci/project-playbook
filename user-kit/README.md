@@ -1,6 +1,6 @@
 # Kullanıcı Düzeyi Kit (user-kit)
 
-**Playbook sürümü:** v1.2.0 · **Son güncelleme:** 2026-12-08
+**Playbook sürümü:** v2.0.0 · **Son güncelleme:** 2026-12-08
 
 > Ajan oturumlarını makine düzeyinde denetleyen bekçiler, ortak kitaplıklar, araçlar ve testler. Makineye **bir kez** `~/.claude` altına kurulur ve o makinedeki her projenin oturumunda çalışır. Proje deposuna girmez.
 
@@ -36,7 +36,7 @@ Bekçi engellediğinde ajana nedenini ve doğru yolu söyler (ileti Türkçedir)
 | `command-guard.js` | PreToolUse `Bash` `PowerShell` `Monitor` | `gh run watch` yok; `docker ... prune` yok, `docker rm` `-v`'siz yok; git bekçisini atlatma (ortam değişkeni, `-c core.hooksPath`, `--no-verify`) yok; Bash'te heredoc, here-string, `python -c` / `node -e` yok (commit/PR metni hariç); yapım/kapanış alt ajanı dal CI'ını yoklamaz | deny |
 | `context-guard.js` | PreToolUse her araç | Büyük dosya `offset`/`limit`'siz okunmaz, borusuz dökülmez; alt ajan bağlam sınırını aşınca yalnız bitirme araçları açık kalır | deny |
 | `helper-guard.js` | PreToolUse `Agent` `Bash` `PowerShell` `Monitor` `Write` `Edit` `NotebookEdit` | Yönetici yardımcı düzeni: yardımcıyı yalnız ana oturum açar, aynı anda tek; yardımcı arka planda iş başlatmaz; kontrolcü ajan açmaz; işçi merge edemez; bekçi günlüğüne alt ajan yazamaz; adım başına doğrulayıcı sınırı; paralel task sırası | deny |
-| `helper-stop-guard.js` | SubagentStop | Yardımcı durma kaydı yazmadan ve "bitti" adımlarının PR'ı merge edilmeden bitemez (en çok `stopBlockMax` kez) | block |
+| `helper-stop-guard.js` | SubagentStop | Yardımcı durma kaydı yazmadan ve `done` adımlarının PR'ı merge edilmeden bitemez (en çok `stopBlockMax` kez) | block |
 | `merge-audit.js` | PostToolUse / PostToolUseFailure `Bash` `PowerShell` | Merge sonrası alt ajan ve belirteç denetimi; yardımcı düzeninde MERGE kaydı; başarılı merge'den sonra yerel ana dalı yalnız ileri sararak günceller | bağlam (engellemez) |
 | `parallel-watch.js` | PostToolUse `Agent` | Yardımcının turu dönünce, en çok 10 dakikada bir: boşta PR, çakışma, eski baş commit, backlog numarası çakışması, kırmızı ana dal CI'ı, boş yer + hazır task. Sorun yoksa sessiz | exit 2 |
 | `cr-guard.js` | PostToolUse `Write` `Edit` `NotebookEdit` | Listedeki projelerde yazılan dosyada CR (`\r`) varsa düzelttirir | exit 2 |
@@ -142,11 +142,13 @@ Yardımcı düzeninin bekçilerle paylaştığı dosyalar. Adlar ve alanlar yard
 
 | Dosya | İçerik |
 |---|---|
-| `is-listesi.json` | `{ kimlik, adimlar: [{ id, durum: bekliyor \| suruyor \| bitti, pr, repo }] }` — `kimlik` dönem/aşama kimliğidir; paralel kurallar yalnız `listIdPrefix` ile başlayan kimlikte çalışır |
-| `durma-kaydi.json` | `{ neden: dolu \| soru \| inceleme \| bitti, son_merge_sha, yarim_is, siradaki_adim, gorev_dosyasi, soru }` |
-| `olu-yardimcilar.json` | `helper-dead.js`'in ölü işaretlediği yardımcılar |
-| `paralel/<kimlik>/<task>.json` · `.para` · `.bekliyor` | Başlatılan task, para task'ı, başka PR'ı bekleyen task (`.bekliyor` içindeki ilk öteki task kimliği ✓ olunca kendiliğinden düşer) |
-| `otomatik-merge/<pr>.json` | Otomatik birleştirici kullanılıyorsa onun işareti |
+| `work-list.json` | `{ list_id, steps: [{ id, name, status: waiting \| running \| done, pr, repo, merge_sha, task_file }] }` — `list_id` dönem/aşama kimliğidir; paralel kurallar yalnız `listIdPrefix` ile başlayan kimlikte çalışır |
+| `stop-record.json` | `{ reason: full \| question \| review \| done, time, last_merge_sha, unfinished_work, next_step, task_file, question, summary }` — `full` bağlam eşiği, `question` kullanıcıya gidecek soru, `review` geri dönüşü zor seçim, `done` görev bitti |
+| `progress.md` | İlerleme günlüğü |
+| `dead-helpers.json` | `helper-dead.js`'in ölü işaretlediği yardımcılar |
+| `parallel/<list_id>/<task>.json` · `.money` · `.waiting` | Başlatılan task, para task'ı, başka PR'ı bekleyen task (`.waiting` içindeki ilk öteki task kimliği ✓ olunca kendiliğinden düşer) |
+| `auto-merge/<pr>.json` | Otomatik birleştirici kullanılıyorsa onun işareti |
+| `.helper-lock` · `.stop-blocks.json` · `.check-since` · `.parallel-fetch` · `.parallel-watch` | Bekçilerin iç dosyaları; elle yazılmaz |
 
 ---
 

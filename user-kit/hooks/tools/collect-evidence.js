@@ -42,7 +42,7 @@ const rows = Object.entries(metas).map(([id, m]) => {
 }).sort((a, b) => String(a.startedAt).localeCompare(String(b.startedAt)));
 fs.writeFileSync(path.join(out, 'subagents.json'), JSON.stringify({ session: sid, subagents: rows }, null, 2));
 
-for (const f of [H.STATE_FILES.workList, 'ilerleme.md', H.STATE_FILES.stopRecord, H.STATE_FILES.stopBlocks]) {
+for (const f of [H.STATE_FILES.workList, H.STATE_FILES.progressLog, H.STATE_FILES.stopRecord, H.STATE_FILES.stopBlocks]) {
   const p = path.join(sd, f);
   if (fs.existsSync(p)) fs.copyFileSync(p, path.join(out, f.replace(/^\./, '')));
 }

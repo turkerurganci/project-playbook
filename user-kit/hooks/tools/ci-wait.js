@@ -10,7 +10,7 @@
 //       3 = no check-run at all (zero checks is not green; not triggered)
 //       4 = GitHub unreachable
 //       5 = PR already MERGED (not by the helper): do NOT merge, stop and hand over for review
-//       6 = PR merged by an automatic merger (marker <stateDir>/otomatik-merge/<pr>.json): record it, go on
+//       6 = PR merged by an automatic merger (marker <stateDir>/auto-merge/<pr>.json): record it, go on
 // An empty or null conclusion does not count as finished.
 const fs = require('fs');
 const path = require('path');
@@ -69,7 +69,7 @@ function red(prefix, line, sha) {
   process.exit(1);
 }
 
-// Marker of an automatic merger, if one is used: <stateDir>/otomatik-merge/<pr>.json.
+// Marker of an automatic merger, if one is used: <stateDir>/auto-merge/<pr>.json.
 function autoMerged() {
   try {
     const { loadRules } = require('../lib/rules');
@@ -86,7 +86,7 @@ for (;;) {
   } else {
     fails = 0;
     if (d.state === 'MERGED' && autoMerged()) { console.log('PR OTOMATIK BIRLESTIRICI TARAFINDAN MERGE EDILDI (' + d.mergedAt + '): merge etme, kayitlara "otomatik birlestirici" diye isle ve DEVAM ET (durma yok)'); process.exit(6); }
-    if (d.state === 'MERGED') { console.log('PR ZATEN MERGED (' + d.mergedAt + '): merge etme; durma kaydini neden "inceleme" ile yaz'); process.exit(5); }
+    if (d.state === 'MERGED') { console.log('PR ZATEN MERGED (' + d.mergedAt + '): merge etme; durma kaydini reason "review" ile yaz'); process.exit(5); }
     const checks = (d.statusCheckRollup || []).filter(c => c.__typename === 'CheckRun' || c.status || c.state);
     const line = checks.map(c => (c.name || c.context) + '=' + (c.conclusion || c.state || c.status || '?')).join(', ');
     const concl = c => String(c.conclusion || c.state || '').toUpperCase();

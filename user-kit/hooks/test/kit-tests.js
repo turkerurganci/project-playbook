@@ -57,7 +57,7 @@ function run(ctx) {
   // ---------- ready-tasks.js ----------
   {
     const SP = path.join(TMP, 'state-ready'); fs.mkdirSync(SP, { recursive: true });
-    fs.writeFileSync(path.join(SP, 'is-listesi.json'), JSON.stringify({ kimlik: 'impl-F0', adimlar: [] }));
+    fs.writeFileSync(path.join(SP, 'work-list.json'), JSON.stringify({ list_id: 'impl-F0', steps: [] }));
     const PLAN = path.join(TMP, 'plan-ready.md'), TRK = path.join(TMP, 'tracker-ready.md');
     fs.writeFileSync(PLAN, ['### F0 — Iskelet', '#### T01: A', '- **Bağımlılık:** —', '#### T02: B', '- **Bağımlılık:** T01', '#### T03: C', '- **Bağımlılık:** —'].join('\n'));
     fs.writeFileSync(TRK, ['| F0 | Iskelet | x | ⬚ | — | |', '| T01 | a | ⬚ | — | — | — |', '| T02 | b | ⬚ | — | — | — |', '| T03 | c | ⬚ | — | — | — |'].join('\n'));
@@ -161,10 +161,10 @@ function run(ctx) {
     const t = new Date(Date.now() - 5 * 60000); fs.utimesSync(jl, t, t);
     fs.writeFileSync(path.join(PD, SID + '.jsonl'), '{"x":1}\n');
     const d1 = node(path.join('tools', 'helper-dead.js'), [id, '--session', SID], env);
-    check('helper-dead: TaskStop yoksa isaretlemez', d1.status === 2 && !fs.existsSync(path.join(ST, 'olu-yardimcilar.json')), d1.stdout);
+    check('helper-dead: TaskStop yoksa isaretlemez', d1.status === 2 && !fs.existsSync(path.join(ST, 'dead-helpers.json')), d1.stdout);
     fs.writeFileSync(path.join(PD, SID + '.jsonl'), '{"message":{"content":[{"type":"tool_use","name":"TaskStop","input":{"task_id":"' + id + '"}}]}}\n');
     const d2 = node(path.join('tools', 'helper-dead.js'), [id, '--session', SID], env);
-    check('helper-dead: TaskStop sonrasi olu isaretler', d2.status === 0 && JSON.parse(fs.readFileSync(path.join(ST, 'olu-yardimcilar.json'), 'utf8')).includes(id), d2.stdout + d2.stderr);
+    check('helper-dead: TaskStop sonrasi olu isaretler', d2.status === 0 && JSON.parse(fs.readFileSync(path.join(ST, 'dead-helpers.json'), 'utf8')).includes(id), d2.stdout + d2.stderr);
     fs.utimesSync(jl, new Date(), new Date());
     const id2 = 'ad000000000000002';
     fs.writeFileSync(path.join(DS, 'agent-' + id2 + '.meta.json'), JSON.stringify({ description: '[yonetici] yardimci 2', spawnDepth: 1, finished: false }));

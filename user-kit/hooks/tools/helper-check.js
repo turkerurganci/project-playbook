@@ -1,9 +1,9 @@
 // Check the main session runs at every helper handover.
 // Usage: node helper-check.js --session <session-id> [--since <ISO>] [--project <project folder name>]
 // The only file it writes: on the first run it stores the audit start in the state directory as
-// `.kontrol-baslangic` (fixed for the period; later runs use it even without --since). To write nothing,
+// `.check-since` (fixed for the period; later runs use it even without --since). To write nothing,
 // set HELPER_CHECK_NO_STORE=1 (independent validators run it this way).
-// Looks at: is the stop record complete · work list vs GitHub (bitti = MERGED) · open PRs (unfinished work)
+// Looks at: is the stop record complete · work list vs GitHub (done = MERGED) · open PRs (unfinished work)
 // · guard refusals and warnings · context cap overruns · second line of defence: does every PR merged
 // since --since (repo + number) have a successful MERGE record of the helper or the main session with a
 // matching time, across all sessions of the project (works in a new main session too).
@@ -52,12 +52,12 @@ const r = check(rules, dir, ref ? ref.id : '__none__');
 if (r.errors.length) problems.push('durma kaydi/is listesi: ' + r.errors.join('; '));
 for (const w of r.warnings) out.push('UYARI: ' + w);
 let rec = null; try { rec = JSON.parse(fs.readFileSync(path.join(H.stateDir(rules), H.STATE_FILES.stopRecord), 'utf8')); } catch (_) { /* none */ }
-if (rec) out.push('Durma kaydi: neden=' + rec.neden + ' · siradaki=' + (rec.siradaki_adim || '-') + ' · son merge=' + (rec.son_merge_sha || '-') + (rec.soru ? ' · SORU: ' + rec.soru : ''));
+if (rec) out.push('Durma kaydi: reason=' + rec.reason + ' · next_step=' + (rec.next_step || '-') + ' · last_merge_sha=' + (rec.last_merge_sha || '-') + (rec.question ? ' · SORU: ' + rec.question : ''));
 if (live.length) problems.push('calisan yardimci var: ' + live.join(', '));
 
 let steps = [];
-try { steps = H.readWorkList(rules).adimlar || []; } catch (_) { /* none */ }
-out.push('Is listesi: ' + steps.map(s => s.id + '=' + s.durum + (s.pr ? '#' + s.pr : '')).join(', '));
+try { steps = H.readWorkList(rules).steps || []; } catch (_) { /* none */ }
+out.push('Is listesi: ' + steps.map(s => s.id + '=' + s.status + (s.pr ? '#' + s.pr : '')).join(', '));
 // Repositories from the rule file (helperMode.repos) and the work list; when both are empty the merge
 // audit cannot run, which is a problem.
 const repos = [...new Set([...((rules.helperMode && rules.helperMode.repos) || []), ...steps.map(s => s.repo).filter(Boolean)])];
@@ -82,7 +82,7 @@ try { lines = fs.readFileSync(LOG, 'utf8').split(/\r?\n/).filter(Boolean).map(l 
 // Second line of defence: MERGE records of the project's sessions. The caller's role comes from its own
 // session's meta files. The audit start is stored in the state directory: the first --since is written and
 // later runs (a new chat included) audit from the same point without --since.
-const sinceFile = path.join(H.stateDir(rules), '.kontrol-baslangic');
+const sinceFile = path.join(H.stateDir(rules), H.STATE_FILES.checkSince);
 let stored = 0; try { stored = Date.parse(fs.readFileSync(sinceFile, 'utf8').trim()) || 0; } catch (_) { /* none */ }
 const since = arg('--since') ? Date.parse(arg('--since')) : (stored || (helpers[0] ? helpers[0].start : 0));
 if (since && !stored && !process.env.HELPER_CHECK_NO_STORE) {
@@ -93,23 +93,23 @@ if (since) {
   const projSessions = new Set(fs.readdirSync(pdir).filter(n => n.endsWith('.jsonl')).map(n => n.replace(/\.jsonl$/, '')));
   const metaCache = {};
   const roleOf = f => {
-    if (f[9] === 'ana') return 'ana';
+    if (f[9] === 'main') return 'main';
     const id = String(f[9] || '').replace(/^agent=/, '');
     const md = metaCache[f[2]] || (metaCache[f[2]] = H.allMetas(path.join(pdir, f[2], 'subagents')));
-    return H.tagOf(md[id]) === htag ? 'yardimci' : 'isci';
+    return H.tagOf(md[id]) === htag ? 'helper' : 'worker';
   };
   const merges = lines.filter(f => /^MERGE/.test(f[1] || '') && projSessions.has(f[2]) && Date.parse(f[0]) >= since - 1000);
-  for (const f of merges.filter(x => x[1] === 'MERGE' && roleOf(x) === 'isci')) problems.push('yardimci olmayan ajan merge calistirdi: ' + f[9] + ' — ' + f[8]);
+  for (const f of merges.filter(x => x[1] === 'MERGE' && roleOf(x) === 'worker')) problems.push('yardimci olmayan ajan merge calistirdi: ' + f[9] + ' — ' + f[8]);
   // A late merge command on a PR an automatic merger already merged is a harmless race when its marker exists.
   const autoMerged = pr => { try { return fs.existsSync(path.join(H.stateDir(rules), H.STATE_FILES.autoMergeDir, pr + '.json')); } catch (_) { return false; } };
-  for (const f of merges.filter(x => x[1] === 'MERGE-ZATEN')) {
+  for (const f of merges.filter(x => x[1] === 'MERGE-ALREADY')) {
     const pr = (String(f[10]).match(/pr=(\d+)/) || [])[1];
     if (pr && autoMerged(pr)) out.push('Bilgi: #' + pr + ' otomatik birlestiricinin merge ettigi PR; ' + f[9] + ' gec kalan merge komutu (yaris, zararsiz).');
     else problems.push('zaten merge edilmis PR\'a merge komutu (' + f[9] + ', ' + f[10] + '): PR\'i kim merge etti?');
   }
   const recOf = f => ({ who: f[9], pr: (/pr=(\d+)/.exec(f[10] || '') || [])[1], repo: (/repo=(\S+)/.exec(f[10] || '') || [])[1] || '', t: Date.parse(f[0]) });
-  const starts = merges.filter(f => f[1] === 'MERGE-BASLA' && roleOf(f) !== 'isci').map(recOf);
-  const ends = merges.filter(f => f[1] === 'MERGE' && roleOf(f) !== 'isci').map(recOf);
+  const starts = merges.filter(f => f[1] === 'MERGE-START' && roleOf(f) !== 'worker').map(recOf);
+  const ends = merges.filter(f => f[1] === 'MERGE' && roleOf(f) !== 'worker').map(recOf);
   // Record: a START and a successful MERGE record of the same caller for the same PR, with GitHub's mergedAt
   // between them (15 s clock skew allowance). A merge command run later cannot cover a merge made earlier.
   const SKEW = 15000; // clock skew allowance; workers run in the foreground, so no covering risk

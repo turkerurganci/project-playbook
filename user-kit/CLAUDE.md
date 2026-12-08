@@ -1,6 +1,6 @@
 # Kullanıcı düzeyi kurallar — kit parçası
 
-**Katman:** kullanıcı düzeyi kit (proje dışı) | **Sürüm:** v1.2.0 | **Son güncelleme:** 2026-12-08
+**Katman:** kullanıcı düzeyi kit (proje dışı) | **Sürüm:** v2.0.0 | **Son güncelleme:** 2026-12-08
 
 > Bu parça makinede bir kez `~/.claude/CLAUDE.md`'ye eklenir; o makinedeki her projede, her oturumda yüklenir. Kurulum adımları kitin README'sindedir (`user-kit/README.md`).
 > Buradaki kuralları kitin bekçileri (`~/.claude/hooks/`) zorlar; ayarların tek kaynağı kitin ayar dosyasıdır (`~/.claude/rules/`). Bekçiler engelleyicidir: kural dışı çağrı geri çevrilir, ajan kurala uygun yeniden çağırır.

@@ -1,8 +1,8 @@
 // SubagentStop: the helper cannot finish without a stop record.
 // Runs only while helperMode is on and the finishing agent is the helper. Checks:
-// 1) <stateDir>/durma-kaydi.json was written after the helper started and is complete (neden,
-//    son_merge_sha, yarim_is, siradaki_adim, gorev_dosyasi; the question text when neden is "soru").
-// 2) <stateDir>/is-listesi.json exists; the PR of every step marked "bitti" is MERGED on GitHub.
+// 1) <stateDir>/stop-record.json was written after the helper started and is complete (reason,
+//    last_merge_sha, unfinished_work, next_step, task_file; the question text when reason is "question").
+// 2) <stateDir>/work-list.json exists; the PR of every step with status "done" is MERGED on GitHub.
 // When something is missing the finish is blocked (decision: block) and the agent continues to write the
 // record. After stopBlockMax (default 2) blocks of the same agent it is released and a WARNING is logged
 // (no endless loop). When GitHub cannot be reached the MERGED check is skipped and a WARNING is logged.
@@ -39,7 +39,8 @@ function check(rules, dir, agentId) {
   const errors = [], warnings = [];
   const sd = H.stateDir(rules);
   const rec = path.join(sd, H.STATE_FILES.stopRecord);
-  const reasons = (rules.helperMode && rules.helperMode.stopReasons) || ['dolu', 'soru', 'inceleme', 'bitti'];
+  const reasons = (rules.helperMode && rules.helperMode.stopReasons) || H.STOP_REASONS;
+  const DONE = H.STEP_STATUS.done;
   const started = H.startedAt(dir, agentId);
   let d = null;
   if (!fs.existsSync(rec)) errors.push('durma kaydi yok: ' + rec);
@@ -48,27 +49,27 @@ function check(rules, dir, agentId) {
     try { d = readJson(rec); } catch (e) { errors.push('durma kaydi JSON degil: ' + e.message); }
   }
   if (d) {
-    if (!reasons.includes(d.neden)) errors.push('neden su degerlerden biri olmali: ' + reasons.join('/'));
-    if (typeof d.son_merge_sha !== 'string') errors.push('son_merge_sha alani yok (merge yoksa "")');
-    if (!('yarim_is' in d)) errors.push('yarim_is alani yok (dal/PR/CI; yarim is yoksa null)');
-    if (d.neden !== 'bitti' && !String(d.siradaki_adim || '').trim()) errors.push('siradaki_adim bos');
-    if (d.neden === 'soru' && !String(d.soru || '').trim()) errors.push('neden "soru" ama soru metni yok');
-    if (d.neden !== 'bitti' && !String(d.gorev_dosyasi || '').trim()) errors.push('gorev_dosyasi bos (sonraki yardimci hangi gorevle devam edecek)');
+    if (!reasons.includes(d.reason)) errors.push('reason su degerlerden biri olmali: ' + reasons.join('/'));
+    if (typeof d.last_merge_sha !== 'string') errors.push('last_merge_sha alani yok (merge yoksa "")');
+    if (!('unfinished_work' in d)) errors.push('unfinished_work alani yok (dal/PR/CI; yarim is yoksa null)');
+    if (d.reason !== 'done' && !String(d.next_step || '').trim()) errors.push('next_step bos');
+    if (d.reason === 'question' && !String(d.question || '').trim()) errors.push('reason "question" ama question alaninda soru metni yok');
+    if (d.reason !== 'done' && !String(d.task_file || '').trim()) errors.push('task_file bos (sonraki yardimci hangi gorevle devam edecek)');
   }
   const list = path.join(sd, H.STATE_FILES.workList);
   let steps = null;
   if (!fs.existsSync(list)) errors.push('is listesi yok: ' + list);
   else {
-    try { steps = readJson(list).adimlar; } catch (e) { errors.push('is listesi JSON degil: ' + e.message); }
-    if (steps && !Array.isArray(steps)) { errors.push('is listesinde "adimlar" dizisi yok'); steps = null; }
+    try { steps = readJson(list).steps; } catch (e) { errors.push('is listesi JSON degil: ' + e.message); }
+    if (steps && !Array.isArray(steps)) { errors.push('is listesinde "steps" dizisi yok'); steps = null; }
   }
   if (steps) {
     const cache = {};
-    for (const s of steps.filter(x => x && x.durum === 'bitti')) {
-      if (!s.pr || !s.repo) { errors.push('"bitti" adim ' + (s.id || '?') + ' PR numarasi ve repo tasimali'); continue; }
+    for (const s of steps.filter(x => x && x.status === DONE)) {
+      if (!s.pr || !s.repo) { errors.push('"done" adim ' + (s.id || '?') + ' PR numarasi ve repo tasimali'); continue; }
       if (!(s.repo in cache)) cache[s.repo] = mergedPrs(s.repo);
       if (cache[s.repo] === null) { warnings.push('GitHub\'a ulasilamadi, MERGED denetimi atlandi: ' + s.repo); continue; }
-      if (!cache[s.repo].has(Number(s.pr)) && prMerged(s.repo, s.pr) !== true) errors.push('"bitti" adim ' + (s.id || '?') + ' icin PR #' + s.pr + ' MERGED degil — adim ancak merge edilince bitti');
+      if (!cache[s.repo].has(Number(s.pr)) && prMerged(s.repo, s.pr) !== true) errors.push('"done" adim ' + (s.id || '?') + ' icin PR #' + s.pr + ' MERGED degil — adim ancak merge edilince "done" olur');
     }
   }
   return { errors, warnings: [...new Set(warnings)] };

@@ -203,7 +203,7 @@ expect('git commit -F - heredoc hala serbest', C, B("git commit -F - <<'EOF'\ndo
 expect('gh pr create heredoc govde hala serbest', C, B("gh pr create --title t --body \"$(cat <<'EOF'\ngovde\nEOF\n)\""), 'allow');
 expect('yasagi anan cumle serbest', C, B('echo "cat <<< ve python -c yasak" >> notlar.md'), 'allow');
 expect('kaydirma operatoru serbest', C, B('echo $((1 << 3))'), 'allow');
-expect('heredoc govdesinde gh pr create muafiyet vermez', C, B("D=x; grep a $D/l\ncat >> $D/ilerleme.md <<'EOF'\n- dal, commit, push, gh pr create gecti\nEOF"), 'deny', 'Kabuga');
+expect('heredoc govdesinde gh pr create muafiyet vermez', C, B("D=x; grep a $D/l\ncat >> $D/progress.md <<'EOF'\n- dal, commit, push, gh pr create gecti\nEOF"), 'deny', 'Kabuga');
 expect('heredoc govdesinde git commit muafiyet vermez', C, B("cat >> notlar.md <<'EOF'\ngit commit yapildi\nEOF"), 'deny', 'Kabuga');
 
 // ---------- Sub-agent CI polling ban ----------
@@ -322,7 +322,7 @@ const STATE = path.join(TMP, 'helper-state');
 fs.mkdirSync(SUBH); fs.mkdirSync(STATE);
 const rulesH = JSON.parse(fs.readFileSync(BASE_RULES, 'utf8'));
 rulesH.tags.yonetici = { models: ['opus'], efforts: ['medium', 'high'], requiresHelperMode: true, description: 'test' };
-rulesH.helperMode = { enabled: true, projects: ['test-proj'], helperTag: 'yonetici', stateDir: STATE, staleMinutes: 15, stopBlockMax: 2, stopReasons: ['dolu', 'soru', 'inceleme', 'bitti'] };
+rulesH.helperMode = { enabled: true, projects: ['test-proj'], helperTag: 'yonetici', stateDir: STATE, staleMinutes: 15, stopBlockMax: 2, stopReasons: ['full', 'question', 'review', 'done'] };
 rulesH.tagContextCaps = { yonetici: 400000 };
 const RULESH = path.join(TMP, 'rules-helper.json');
 fs.writeFileSync(RULESH, JSON.stringify(rulesH));
@@ -357,7 +357,7 @@ expectH('acik: [yonetici] opus high', G, AH('[yonetici] yardimci 1', 'opus', 'hi
 expectH('acik: [yonetici] sonnet', G, AH('[yonetici] yardimci 1', 'sonnet', 'medium'), 'deny');
 expectH('acik: ilk yardimci (calisan yok)', HG, AH('[yonetici] yardimci 1', 'opus', 'medium'), 'allow');
 expectH('acik: ayni mesajda ikinci yardimci (kilit, meta henuz yok)', HG, AH('[yonetici] yardimci 1b', 'opus', 'medium'), 'deny', 'son 30 sn');
-const unlock = () => fs.rmSync(path.join(STATE, '.yardimci-kilit'), { force: true });
+const unlock = () => fs.rmSync(path.join(STATE, '.helper-lock'), { force: true });
 unlock();
 // A call the model guard will refuse does not take the lock
 expectH('acik: yanlis modelli [yonetici] kilit almaz', HG, AH('[yonetici] yardimci 1', 'sonnet', 'medium'), 'allow');
@@ -517,7 +517,7 @@ unlock();
 // Helper marked dead by the main session
 mkH('af00000000000000a', { description: '[yonetici] yardimci durduruldu', spawnDepth: 1, finished: false });
 expectH('acik: durdurulan yardimci isaretsiz engeller', HG, AH('[yonetici] yardimci 2', 'opus', 'medium'), 'deny', 'tek yardimci');
-fs.writeFileSync(path.join(STATE, 'olu-yardimcilar.json'), JSON.stringify(['af00000000000000a']));
+fs.writeFileSync(path.join(STATE, 'dead-helpers.json'), JSON.stringify(['af00000000000000a']));
 expectH('acik: olu isaretli yardimci engellemez', HG, AH('[yonetici] yardimci 2', 'opus', 'medium'), 'allow');
 unlock();
 // Switch off, project listed
@@ -537,7 +537,7 @@ mkH('ag000000000000003', { description: '[yonetici] yardimci 4', spawnDepth: 1, 
 const RH = (agent_id) => ({ session_id: 's1', cwd: TMP, agent_id, tool_name: 'Read', tool_input: { file_path: small } });
 expectH('acik: yardimci 300k okur (sinir 400k)', X, RH('ag000000000000001'), 'allow');
 expectH('acik: isci 450k okuyamaz (sinir 400k)', X, RH('ag000000000000002'), 'deny', 'Alt ajan baglam');
-expectH('acik: yardimci 450k okuyamaz', X, RH('ag000000000000003'), 'deny', 'durma kaydini neden "dolu"');
+expectH('acik: yardimci 450k okuyamaz', X, RH('ag000000000000003'), 'deny', 'durma kaydini reason "full"');
 expectH('acik: yardimci 450k durma kaydi yazar', X, { session_id: 's1', cwd: TMP, agent_id: 'ag000000000000003', tool_name: 'Write', tool_input: { file_path: small, content: 'x' } }, 'allow');
 // Stop record (SubagentStop).
 const STOP = id => ({ session_id: 's1', cwd: TMP, agent_id: id, hook_event_name: 'SubagentStop', stop_hook_active: false });
@@ -548,33 +548,33 @@ check('stop: kayitsiz yardimci 1. engel', blockOf(runH(HP, STOP('ah0000000000000
 { const o = runH(HP, STOP('ah000000000000001')); check('stop: kayitsiz yardimci 2. engel', blockOf(o) === 'block' && o.reason.includes('2/2'), JSON.stringify(o)); }
 check('stop: 3. denemede birakir', runH(HP, STOP('ah000000000000001')) === null);
 check('stop: birakis UYARI yazildi', fs.readFileSync(ENV.AGENT_GUARD_LOG, 'utf8').includes('durma kaydi eksikken birakildi'));
-const writeRec = rec => fs.writeFileSync(path.join(STATE, 'durma-kaydi.json'), JSON.stringify(rec));
-const writeList = adimlar => fs.writeFileSync(path.join(STATE, 'is-listesi.json'), JSON.stringify({ adimlar }));
-const fullRec = { neden: 'dolu', zaman: new Date().toISOString(), son_merge_sha: 'abc', yarim_is: null, siradaki_adim: 'D3', gorev_dosyasi: 'g.md' };
+const writeRec = rec => fs.writeFileSync(path.join(STATE, 'stop-record.json'), JSON.stringify(rec));
+const writeList = steps => fs.writeFileSync(path.join(STATE, 'work-list.json'), JSON.stringify({ steps }));
+const fullRec = { reason: 'full', time: new Date().toISOString(), last_merge_sha: 'abc', unfinished_work: null, next_step: 'D3', task_file: 'g.md' };
 mkH('ah000000000000002', { description: '[yonetici] yardimci 6', spawnDepth: 1, finished: false });
-writeRec(fullRec); writeList([{ id: 'D1', durum: 'bitti', pr: 10, repo: 'o/r' }, { id: 'D2', durum: 'bitti', pr: 11, repo: 'o/r' }, { id: 'D3', durum: 'bekliyor' }]);
+writeRec(fullRec); writeList([{ id: 'D1', status: 'done', pr: 10, repo: 'o/r' }, { id: 'D2', status: 'done', pr: 11, repo: 'o/r' }, { id: 'D3', status: 'waiting' }]);
 check('stop: tam kayit + merged adimlar serbest', runH(HP, STOP('ah000000000000002')) === null);
-writeList([{ id: 'D1', durum: 'bitti', pr: 10, repo: 'o/r' }, { id: 'D2', durum: 'bitti', pr: 12, repo: 'o/r' }]);
+writeList([{ id: 'D1', status: 'done', pr: 10, repo: 'o/r' }, { id: 'D2', status: 'done', pr: 12, repo: 'o/r' }]);
 { const o = runH(HP, STOP('ah000000000000002')); check('stop: bitti ama MERGED degil engel', blockOf(o) === 'block' && o.reason.includes('#12'), JSON.stringify(o)); }
-writeList([{ id: 'D1', durum: 'bitti', pr: 10, repo: 'o/r' }]);
-writeRec({ ...fullRec, neden: 'soru', soru: '' });
+writeList([{ id: 'D1', status: 'done', pr: 10, repo: 'o/r' }]);
+writeRec({ ...fullRec, reason: 'question', question: '' });
 mkH('ah000000000000003', { description: '[yonetici] yardimci 7', spawnDepth: 1, finished: false });
 { const o = runH(HP, STOP('ah000000000000003')); check('stop: soru metinsiz engel', blockOf(o) === 'block' && o.reason.includes('soru metni'), JSON.stringify(o)); }
-writeRec({ ...fullRec, neden: 'bekle' });
-{ const o = runH(HP, STOP('ah000000000000003')); check('stop: gecersiz neden engel', blockOf(o) === 'block' && o.reason.includes('neden'), JSON.stringify(o)); }
+writeRec({ ...fullRec, reason: 'wait' });
+{ const o = runH(HP, STOP('ah000000000000003')); check('stop: gecersiz neden engel', blockOf(o) === 'block' && o.reason.includes('reason su'), JSON.stringify(o)); }
 writeRec(fullRec);
-{ const t = new Date(Date.now() - 30 * 60000); fs.utimesSync(path.join(STATE, 'durma-kaydi.json'), t, t); }
+{ const t = new Date(Date.now() - 30 * 60000); fs.utimesSync(path.join(STATE, 'stop-record.json'), t, t); }
 mkH('ah000000000000004', { description: '[yonetici] yardimci 8', spawnDepth: 1, finished: false });
 { const o = runH(HP, STOP('ah000000000000004')); check('stop: eski kayit engel', blockOf(o) === 'block' && o.reason.includes('eski kayit'), JSON.stringify(o)); }
-writeRec(fullRec); writeList([{ id: 'D1', durum: 'bitti', pr: 3, repo: 'baska/repo' }]);
+writeRec(fullRec); writeList([{ id: 'D1', status: 'done', pr: 3, repo: 'baska/repo' }]);
 mkH('ah000000000000005', { description: '[yonetici] yardimci 9', spawnDepth: 1, finished: false });
 check('stop: GitHub yok -> serbest', runH(HP, STOP('ah000000000000005')) === null);
 check('stop: GitHub yok UYARI', fs.readFileSync(ENV.AGENT_GUARD_LOG, 'utf8').includes('ulasilamadi'));
-writeRec({ ...fullRec, gorev_dosyasi: '' }); writeList([{ id: 'D1', durum: 'bitti', pr: 10, repo: 'o/r' }]);
+writeRec({ ...fullRec, task_file: '' }); writeList([{ id: 'D1', status: 'done', pr: 10, repo: 'o/r' }]);
 mkH('ah000000000000006', { description: '[yonetici] yardimci 10', spawnDepth: 1, finished: false });
-{ const o = runH(HP, STOP('ah000000000000006')); check('stop: gorev_dosyasi bos engel', blockOf(o) === 'block' && o.reason.includes('gorev_dosyasi'), JSON.stringify(o)); }
-writeRec({ ...fullRec, neden: 'bitti', siradaki_adim: '', gorev_dosyasi: '' });
-check('stop: bitti ise gorev_dosyasi bos olabilir', runH(HP, STOP('ah000000000000006')) === null);
+{ const o = runH(HP, STOP('ah000000000000006')); check('stop: task_file bos engel', blockOf(o) === 'block' && o.reason.includes('task_file'), JSON.stringify(o)); }
+writeRec({ ...fullRec, reason: 'done', next_step: '', task_file: '' });
+check('stop: done ise task_file bos olabilir', runH(HP, STOP('ah000000000000006')) === null);
 // Merge audit: the helper's cap is 400k; command moved to the background and merge record.
 {
   const SUBC = path.join(TMP, 'sub-cap');
@@ -600,10 +600,10 @@ check('stop: bitti ise gorev_dosyasi bos olabilir', runH(HP, STOP('ah00000000000
   MA('echo "gh pr merge 9 --squash"');
   MA('grep -rn "gh pr merge" .claude/');
   MA('git commit -m "kural: isci gh pr merge 12 calistiramaz"');
-  MA("D=x; sed -i 's/a/b/' $D/l.json\ncat >> $D/ilerleme.md <<'EOF'\n- gh pr merge 11 --repo o/r denendi\nEOF");
+  MA("D=x; sed -i 's/a/b/' $D/l.json\ncat >> $D/progress.md <<'EOF'\n- gh pr merge 11 --repo o/r denendi\nEOF");
   check('metinde gecen merge MERGE kaydi yazmaz', countLog(/\tMERGE\ts5\t/g) === 0, String(countLog(/\tMERGE\ts5\t/g)));
   MA('gh pr merge 13 --squash --repo o/r', { hook_event_name: 'PostToolUseFailure' });
-  check('basarisiz merge MERGE-HATA', countLog(/\tMERGE-HATA\ts5\t[^\n]*pr=13 repo=o\/r/g) === 1);
+  check('basarisiz merge MERGE-FAILED', countLog(/\tMERGE-FAILED\ts5\t[^\n]*pr=13 repo=o\/r/g) === 1);
   MA('bash -c "gh pr merge 14 -R o/r"');
   check('kabuk icindeki merge de kaydedilir', countLog(/\tMERGE\ts5\t[^\n]*pr=14/g) === 1, fs.readFileSync(ENV.AGENT_GUARD_LOG, 'utf8').slice(-300));
   MA('grep -rn moved x', { tool_response: { stdout: 'a.jsonl:60:Command was moved to the background (ID: b1) after running for 180s' } });
@@ -616,7 +616,7 @@ check('stop: bitti ise gorev_dosyasi bos olabilir', runH(HP, STOP('ah00000000000
   MA('gh pr merge 22 --squash; gh pr merge 23 --squash');
   check('iki merge iki kayit', countLog(/\tMERGE\ts5\t[^\n]*pr=2[23]/g) === 2);
   MA('gh pr merge 24 --squash; echo EXIT=$?', { tool_response: { stdout: '', stderr: '! Pull request #24 was already merged' } });
-  check('zaten merge edilmis PR MERGE-ZATEN', countLog(/\tMERGE-ZATEN\ts5\t[^\n]*pr=24/g) === 1);
+  check('zaten merge edilmis PR MERGE-ALREADY', countLog(/\tMERGE-ALREADY\ts5\t[^\n]*pr=24/g) === 1);
   check('dugme kapali: merge kaydi yazilmaz', (() => { const before = fs.readFileSync(ENV.AGENT_GUARD_LOG, 'utf8').split('\n').length; runH('merge-audit.js', { session_id: 's4', transcript_path: tp, tool_name: 'Bash', tool_input: { command: 'gh pr merge 8' } }, { ...envC, HELPER_PROJECT: 'baska' }); return !fs.readFileSync(ENV.AGENT_GUARD_LOG, 'utf8').includes('\tMERGE\ts4\t'); })());
 }
 check('stop: dugme kapali sessiz', runH(HP, STOP('ah000000000000001'), { ...ENVH, HELPER_PROJECT: 'baska-proje' }) === null);
@@ -629,42 +629,42 @@ check('stop: dugme kapali sessiz', runH(HP, STOP('ah000000000000001'), { ...ENVH
   fs.writeFileSync(path.join(KSUB, 'agent-am000000000000001.meta.json'), JSON.stringify({ description: '[yonetici] kontrol yardimcisi', spawnDepth: 1, finished: true }));
   fs.writeFileSync(path.join(KSUB, 'agent-am000000000000001.jsonl'), JSON.stringify({ type: 'user', timestamp: '2026-10-30T10:00:00.000Z' }) + '\n');
   fs.writeFileSync(path.join(KSUB, 'agent-am000000000000002.meta.json'), JSON.stringify({ description: '[ozet] isci', spawnDepth: 2, parentAgentId: 'am000000000000001', finished: true }));
-  const KLOG = path.join(TMP, 'kontrol.log');
+  const KLOG = path.join(TMP, 'check.log');
   const L = (t, kind, who, pr) => [t, kind, SID, 'c', 'Bash', '-', '-', '-', 'gh pr merge ' + pr, who, 'pr=' + pr + ' repo=o/r'].join('\t');
   // #31: helper START 10:05:00 -> GitHub 10:05:02 -> MERGE 10:05:04 (valid)
   // #32: GitHub 10:06:00 (worker, unrecorded) -> helper START 10:06:20 -> MERGE 10:06:22 (cover attempt)
-  // #33: helper MERGE-ZATEN (already merged)
+  // #33: helper MERGE-ALREADY (already merged)
   fs.writeFileSync(KLOG, [
-    L('2026-10-30T10:05:00.000Z', 'MERGE-BASLA', 'agent=am000000000000001', 31), L('2026-10-30T10:05:04.000Z', 'MERGE', 'agent=am000000000000001', 31),
-    L('2026-10-30T10:06:20.000Z', 'MERGE-BASLA', 'agent=am000000000000001', 32), L('2026-10-30T10:06:22.000Z', 'MERGE', 'agent=am000000000000001', 32),
+    L('2026-10-30T10:05:00.000Z', 'MERGE-START', 'agent=am000000000000001', 31), L('2026-10-30T10:05:04.000Z', 'MERGE', 'agent=am000000000000001', 31),
+    L('2026-10-30T10:06:20.000Z', 'MERGE-START', 'agent=am000000000000001', 32), L('2026-10-30T10:06:22.000Z', 'MERGE', 'agent=am000000000000001', 32),
   ].join('\n') + '\n');
-  const KSTUB = path.join(TMP, 'kontrol-gh.json');
+  const KSTUB = path.join(TMP, 'check-gh.json');
   fs.writeFileSync(KSTUB, JSON.stringify({ 'o/r|open': [], 'o/r|merged': [{ number: 31, mergedAt: '2026-10-30T10:05:02Z' }, { number: 32, mergedAt: '2026-10-30T10:06:00Z' }] }));
-  writeList([{ id: 'K1', durum: 'bitti', pr: 10, repo: 'o/r' }]);
+  writeList([{ id: 'K1', status: 'done', pr: 10, repo: 'o/r' }]);
   const kenv = { ...ENVH, HELPER_PROJECTS_DIR: PROJ, AGENT_GUARD_LOG: KLOG, HELPER_GH_LIST_STUB: KSTUB };
   const runK = () => spawnSync(process.execPath, [path.join(HOOKS, 'tools', 'helper-check.js'), '--project', 'test-proj', '--session', SID, '--since', '2026-10-30T10:00:00Z'], { env: kenv, encoding: 'utf8' }).stdout || '';
   const k1 = runK();
   check('kontrol: gecerli merge kayitli, ortulen merge SORUN', /2 merge, 1 kayitli/.test(k1) && /kaydi olmayan merge[^\n]*#32/.test(k1) && !/#31/.test(k1.split('kaydi olmayan merge')[1] || ''), k1.slice(-600));
-  fs.appendFileSync(KLOG, L('2026-10-30T10:07:00.000Z', 'MERGE-ZATEN', 'agent=am000000000000001', 33) + '\n');
-  check('kontrol: MERGE-ZATEN SORUN', /zaten merge edilmis PR/.test(runK()));
+  fs.appendFileSync(KLOG, L('2026-10-30T10:07:00.000Z', 'MERGE-ALREADY', 'agent=am000000000000001', 33) + '\n');
+  check('kontrol: MERGE-ALREADY SORUN', /zaten merge edilmis PR/.test(runK()));
   fs.appendFileSync(KLOG, L('2026-10-30T10:08:00.000Z', 'MERGE', 'agent=am000000000000002', 34) + '\n');
   check('kontrol: isci merge kaydi SORUN', /yardimci olmayan ajan merge calistirdi/.test(runK()));
   // A 10 s clock skew is not a false alarm
-  fs.writeFileSync(KLOG, [L('2026-10-30T10:09:10.000Z', 'MERGE-BASLA', 'agent=am000000000000001', 35), L('2026-10-30T10:09:12.000Z', 'MERGE', 'agent=am000000000000001', 35)].join('\n') + '\n');
+  fs.writeFileSync(KLOG, [L('2026-10-30T10:09:10.000Z', 'MERGE-START', 'agent=am000000000000001', 35), L('2026-10-30T10:09:12.000Z', 'MERGE', 'agent=am000000000000001', 35)].join('\n') + '\n');
   fs.writeFileSync(KSTUB, JSON.stringify({ 'o/r|open': [], 'o/r|merged': [{ number: 35, mergedAt: '2026-10-30T10:09:00Z' }] }));
   check('kontrol: 10 sn kayma kayitli', /1 merge, 1 kayitli/.test(runK()));
   // Without --since the start stored in the state directory is used
   const k5 = spawnSync(process.execPath, [path.join(HOOKS, 'tools', 'helper-check.js'), '--project', 'test-proj', '--session', SID], { env: kenv, encoding: 'utf8' }).stdout || '';
   check('kontrol: kayitli baslangic kullanilir', /2026-10-30T10:00:00\.000Z'den beri\): 1 merge, 1 kayitli/.test(k5), k5.slice(-400));
   // No repository: problem
-  writeList([{ id: 'K1', durum: 'bekliyor' }]);
+  writeList([{ id: 'K1', status: 'waiting' }]);
   const k6 = runK();
   check('kontrol: depo yoksa SORUN', /denetlenecek depo yok/.test(k6), k6.slice(-300));
-  writeList([{ id: 'K1', durum: 'bitti', pr: 10, repo: 'o/r' }]);
+  writeList([{ id: 'K1', status: 'done', pr: 10, repo: 'o/r' }]);
 }
-// MERGE-BASLA: start of the helper's merge command (helper-guard)
+// MERGE-START: start of the helper's merge command (helper-guard)
 runH(HG, BH('gh pr merge 41 --squash --repo o/r', 'af000000000000001'));
-check('MERGE-BASLA yazildi', /\tMERGE-BASLA\ts1\t[^\n]*agent=af000000000000001\tpr=41 repo=o\/r/.test(fs.readFileSync(ENV.AGENT_GUARD_LOG, 'utf8')));
+check('MERGE-START yazildi', /\tMERGE-START\ts1\t[^\n]*agent=af000000000000001\tpr=41 repo=o\/r/.test(fs.readFileSync(ENV.AGENT_GUARD_LOG, 'utf8')));
 // Merge audit: steps at the level of the worker under the helper.
 {
   const SUBM = path.join(TMP, 'sub-merge');
@@ -691,27 +691,27 @@ check('MERGE-BASLA yazildi', /\tMERGE-BASLA\ts1\t[^\n]*agent=af000000000000001\t
   const VC = path.join(TMP, 'vc-acik.json');
   const ENVV = { ...ENVH, AGENT_RULES_PATH: RULESV, VERIFIER_COUNT_PATH: VC };
   const V = (agent, desc = '[dogrulama] bulgu', model = 'opus') => AH(desc, model, 'high', agent);
-  writeList([{ id: 'S1', durum: 'bitti' }, { id: 'S2', durum: 'suruyor' }, { id: 'S3', durum: 'bekliyor' }]);
+  writeList([{ id: 'S1', status: 'done' }, { id: 'S2', status: 'running' }, { id: 'S3', status: 'waiting' }]);
   for (let i = 1; i <= 3; i++) expectH('sinir: isci ' + i + '. dogrulayici', HG, V('af000000000000002'), 'allow', null, ENVV);
   expectH('sinir: isci 4. dogrulayici', HG, V('af000000000000002'), 'deny', 'adim S2 icin 3 dogrulayici', ENVV);
   mkH('af000000000000004', { description: '[ozet] isci 1 devir', spawnDepth: 2, parentAgentId: 'af000000000000001', finished: false });
   expectH('sinir: devralan isci ayni adimda', HG, V('af000000000000004'), 'deny', 'adim S2', ENVV);
   expectH('sinir: ana oturum sayilmaz', HG, V(undefined), 'allow', null, ENVV);
   expectH('sinir: [ozet] sayilmaz', HG, AH('[ozet] isci', 'sonnet', 'low', 'af000000000000002'), 'allow', null, ENVV);
-  writeList([{ id: 'S2', durum: 'bitti' }, { id: 'S3', durum: 'suruyor' }]);
+  writeList([{ id: 'S2', status: 'done' }, { id: 'S3', status: 'running' }]);
   expectH('sinir: yanlis modelli cagri bu bekcide gecer', HG, V('af000000000000004', '[dogrulama] bulgu', 'sonnet'), 'allow', null, ENVV);
   for (let i = 1; i <= 3; i++) expectH('sinir: yeni adim ' + i + '. (yanlis modelli sayilmadi)', HG, V('af000000000000004'), 'allow', null, ENVV);
   expectH('sinir: [yeniden-dogrulama] ayni sayacta', HG, V('af000000000000004', '[yeniden-dogrulama] bulgu'), 'deny', 'adim S3', ENVV);
-  check('sinir: sayac dosyasi', (() => { const d = JSON.parse(fs.readFileSync(VC, 'utf8')); return d['adim:test-proj:S2'].n === 3 && d['adim:test-proj:S3'].n === 3; })());
+  check('sinir: sayac dosyasi', (() => { const d = JSON.parse(fs.readFileSync(VC, 'utf8')); return d['step:test-proj:S2'].n === 3 && d['step:test-proj:S3'].n === 3; })());
   // List id: an equally named step of another period counts separately; the key without id is untouched.
-  const writeListK = (kimlik, adimlar) => fs.writeFileSync(path.join(STATE, 'is-listesi.json'), JSON.stringify({ kimlik, adimlar }));
-  writeListK('asamaA', [{ id: 'S2', durum: 'suruyor' }]);
-  for (let i = 1; i <= 3; i++) expectH('kimlik: asamaA/S2 ' + i + '. (kimliksiz S2 dolu olsa da)', HG, V('af000000000000004'), 'allow', null, ENVV);
-  expectH('kimlik: asamaA/S2 4. reddedilir', HG, V('af000000000000004'), 'deny', 'adim asamaA/S2', ENVV);
-  writeListK('asamaB', [{ id: 'S2', durum: 'suruyor' }]);
-  expectH('kimlik: asamaB/S2 yeni sayac', HG, V('af000000000000004'), 'allow', null, ENVV);
-  check('kimlik: sayac anahtarlari', (() => { const d = JSON.parse(fs.readFileSync(VC, 'utf8')); return d['adim:test-proj:asamaA:S2'].n === 3 && d['adim:test-proj:asamaB:S2'].n === 1 && d['adim:test-proj:S2'].n === 3; })());
-  writeList([{ id: 'S3', durum: 'bitti' }]);
+  const writeListK = (listId, steps) => fs.writeFileSync(path.join(STATE, 'work-list.json'), JSON.stringify({ list_id: listId, steps }));
+  writeListK('asamaA', [{ id: 'S2', status: 'running' }]);
+  for (let i = 1; i <= 3; i++) expectH('list_id: asamaA/S2 ' + i + '. (kimliksiz S2 dolu olsa da)', HG, V('af000000000000004'), 'allow', null, ENVV);
+  expectH('list_id: asamaA/S2 4. reddedilir', HG, V('af000000000000004'), 'deny', 'adim asamaA/S2', ENVV);
+  writeListK('asamaB', [{ id: 'S2', status: 'running' }]);
+  expectH('list_id: asamaB/S2 yeni sayac', HG, V('af000000000000004'), 'allow', null, ENVV);
+  check('list_id: sayac anahtarlari', (() => { const d = JSON.parse(fs.readFileSync(VC, 'utf8')); return d['step:test-proj:asamaA:S2'].n === 3 && d['step:test-proj:asamaB:S2'].n === 1 && d['step:test-proj:S2'].n === 3; })());
+  writeList([{ id: 'S3', status: 'done' }]);
   expectH('sinir: acik adim yoksa isci basina', HG, V('af000000000000002'), 'allow', null, ENVV);
   const ENVK = { ...ENVV, HELPER_PROJECT: 'baska-proje', VERIFIER_COUNT_PATH: path.join(TMP, 'vc-kapali.json') };
   for (let i = 1; i <= 3; i++) expectH('sinir kapali: ' + i + '. dogrulayici', HG, V('af000000000000002'), 'allow', null, ENVK);
@@ -722,10 +722,10 @@ check('MERGE-BASLA yazildi', /\tMERGE-BASLA\ts1\t[^\n]*agent=af000000000000001\t
 
 // Parallel tasks within a phase: only parallelTasks.projects and a work list id impl*.
 {
-  const SP = path.join(TMP, 'state-paralel');
+  const SP = path.join(TMP, 'state-parallel');
   fs.mkdirSync(SP);
   const rulesP = { ...rulesH, helperMode: { ...rulesH.helperMode, stateDir: SP }, parallelTasks: { enabled: true, projects: ['test-proj'], cap: 2, workerTags: ['yapim'], listIdPrefix: 'impl' } };
-  const RULESP = path.join(TMP, 'rules-paralel.json');
+  const RULESP = path.join(TMP, 'rules-parallel.json');
   fs.writeFileSync(RULESP, JSON.stringify(rulesP));
   const PLAN = path.join(TMP, 'plan.md'), TRK = path.join(TMP, 'tracker.md');
   fs.writeFileSync(PLAN, [
@@ -735,10 +735,10 @@ check('MERGE-BASLA yazildi', /\tMERGE-BASLA\ts1\t[^\n]*agent=af000000000000001\t
     '### F1 — Veri', '#### T101: F', '- **Bağımlılık:** —'].join('\n'));
   const trk = (s, gate = '⬚') => fs.writeFileSync(TRK, ['| F0 | Iskelet | x | ' + gate + ' | — | |', '| F1 | Veri | x | ⬚ | — | |',
     ...['T01', 'T02', 'T03', 'T04', 'T05', 'T101'].map(t => '| ' + t + ' | ad | ' + (s[t] || '⬚') + ' | — | — | — |')].join('\n'));
-  const ENVP = { ...ENVH, AGENT_RULES_PATH: RULESP, PARALLEL_PLAN: PLAN, PARALLEL_TRACKER: TRK, VERIFIER_COUNT_PATH: path.join(TMP, 'vc-paralel.json') };
+  const ENVP = { ...ENVH, AGENT_RULES_PATH: RULESP, PARALLEL_PLAN: PLAN, PARALLEL_TRACKER: TRK, VERIFIER_COUNT_PATH: path.join(TMP, 'vc-parallel.json') };
   const HID = 'af000000000000001';
   const W = (t, iso = 'worktree') => AH('[yapim] ' + t + ' yapim', 'sonnet', 'medium', HID, iso ? { isolation: iso } : {});
-  const setK = k => fs.writeFileSync(path.join(SP, 'is-listesi.json'), JSON.stringify({ kimlik: k, adimlar: [] }));
+  const setK = k => fs.writeFileSync(path.join(SP, 'work-list.json'), JSON.stringify({ list_id: k, steps: [] }));
   const P = require(path.join(HOOKS, 'lib', 'parallel.js'));
   const plan = fs.readFileSync(PLAN, 'utf8');
   trk({ T02: '✓' });
@@ -753,45 +753,45 @@ check('MERGE-BASLA yazildi', /\tMERGE-BASLA\ts1\t[^\n]*agent=af000000000000001\t
   expectH('paralel: bagimliligi bitmemis task reddedilir', HG, W('T05'), 'deny', 'T05 hazir degil', ENVP);
   expectH('paralel: worktree yoksa reddedilir', HG, W('T01', null), 'deny', 'worktree', ENVP);
   expectH('paralel: hazir T01 baslar', HG, W('T01'), 'allow', null, ENVP);
-  check('paralel: baslatilan kaydedildi', fs.existsSync(path.join(SP, 'paralel', 'impl-F0', 'T01.json')));
+  check('paralel: baslatilan kaydedildi', fs.existsSync(path.join(SP, 'parallel', 'impl-F0', 'T01.json')));
   // A waiting task holds no slot and is not ready
-  for (const t of ['T03', 'T04']) fs.writeFileSync(path.join(SP, 'paralel', 'impl-F0', t + '.bekliyor'), 'T01 merge');
+  for (const t of ['T03', 'T04']) fs.writeFileSync(path.join(SP, 'parallel', 'impl-F0', t + '.waiting'), 'T01 merge');
   expectH('paralel: hazirlarin hepsi bekliyorsa dogrulama serbest', HG, AH('[dogrulama] T01', 'opus', 'high', HID), 'allow', null, ENVP);
-  for (const t of ['T03', 'T04']) fs.unlinkSync(path.join(SP, 'paralel', 'impl-F0', t + '.bekliyor'));
+  for (const t of ['T03', 'T04']) fs.unlinkSync(path.join(SP, 'parallel', 'impl-F0', t + '.waiting'));
   // The marker drops by itself once the awaited task is ✓
-  fs.writeFileSync(path.join(SP, 'paralel', 'impl-F0', 'T04.bekliyor'), 'T02 merge');
-  fs.writeFileSync(path.join(SP, 'paralel', 'impl-F0', 'T03.bekliyor'), 'T01 merge');
+  fs.writeFileSync(path.join(SP, 'parallel', 'impl-F0', 'T04.waiting'), 'T02 merge');
+  fs.writeFileSync(path.join(SP, 'parallel', 'impl-F0', 'T03.waiting'), 'T01 merge');
   expectH('paralel: beklenen task bitmisse isaret duser, task hazir', HG, AH('[dogrulama] T01', 'opus', 'high', HID), 'deny', 'once hazir task', ENVP);
-  check('paralel: bitmis bekleme isareti silindi', !fs.existsSync(path.join(SP, 'paralel', 'impl-F0', 'T04.bekliyor')));
-  fs.unlinkSync(path.join(SP, 'paralel', 'impl-F0', 'T03.bekliyor'));
+  check('paralel: bitmis bekleme isareti silindi', !fs.existsSync(path.join(SP, 'parallel', 'impl-F0', 'T04.waiting')));
+  fs.unlinkSync(path.join(SP, 'parallel', 'impl-F0', 'T03.waiting'));
   expectH('paralel: bos yer + hazir varken dogrulama reddedilir', HG, AH('[dogrulama] T01', 'opus', 'high', HID), 'deny', 'once hazir task', ENVP);
   expectH('paralel: bos yer + hazir varken merge serbest', HG, BH('gh pr merge 7 --squash', HID), 'allow', null, ENVP);
   expectH('paralel: hazir T03 baslar', HG, W('T03'), 'allow', null, ENVP);
   expectH('paralel: kapasite dolu (cap 2)', HG, W('T04'), 'deny', 'en cok 2', ENVP);
   expectH('paralel: kapasite doluyken dogrulama serbest', HG, AH('[dogrulama] T01', 'opus', 'high', HID), 'allow', null, ENVP);
   expectH('paralel: calisan task icin duzeltme iscisi serbest', HG, W('T01'), 'allow', null, ENVP);
-  const RULESQ = path.join(TMP, 'rules-paralel-q.json');
+  const RULESQ = path.join(TMP, 'rules-parallel-q.json');
   fs.writeFileSync(RULESQ, JSON.stringify({ ...rulesP, validationTags: [...(rulesP.validationTags || []), 'dogrulama-orta'],
     parallelTasks: { ...rulesP.parallelTasks, workerTags: ['yapim', 'yapim-para'], requiredPrompt: ['öz denetim'], lightValidationTags: ['dogrulama-orta'] } }));
   const ENVQ = { ...ENVP, AGENT_RULES_PATH: RULESQ };
   expectH('paralel: zorunlu ifade yoksa task iscisi reddedilir', HG, W('T01'), 'deny', 'zorunlu ifade', ENVQ);
   expectH('paralel: zorunlu ifade varsa serbest (harf katlama)', HG, AH('[yapim] T01 yapim', 'sonnet', 'medium', HID, { isolation: 'worktree', prompt: 'PR oncesi ÖZ DENETİM yap' }), 'allow', null, ENVQ);
   expectH('paralel: para devam iscisi serbest', HG, AH('[yapim-para] T01 devam', 'opus', 'high', HID, { isolation: 'worktree', prompt: 'öz denetim' }), 'allow', null, ENVQ);
-  check('paralel: para isareti yazildi', fs.existsSync(path.join(SP, 'paralel', 'impl-F0', 'T01.para')));
+  check('paralel: para isareti yazildi', fs.existsSync(path.join(SP, 'parallel', 'impl-F0', 'T01.money')));
   expectH('paralel: para task\'i orta efor dogrulama alamaz', HG, AH('[dogrulama-orta] T01 tur 1', 'opus', 'medium', HID), 'deny', 'para task', ENVQ);
   expectH('paralel: para disi task orta efor dogrulama alir', HG, AH('[dogrulama-orta] T03 tur 1', 'opus', 'medium', HID), 'allow', null, ENVQ);
   // Verifier cap per task: with open step T01, T04's verifiers still count for T04.
   {
-    const RULESV2 = path.join(TMP, 'rules-paralel-v.json');
+    const RULESV2 = path.join(TMP, 'rules-parallel-v.json');
     fs.writeFileSync(RULESV2, JSON.stringify({ ...rulesP, verifierMaxPerStep: 3 }));
-    const VCP = path.join(TMP, 'vc-paralel-task.json');
+    const VCP = path.join(TMP, 'vc-parallel-task.json');
     const ENVV2 = { ...ENVP, AGENT_RULES_PATH: RULESV2, VERIFIER_COUNT_PATH: VCP };
-    fs.writeFileSync(path.join(SP, 'is-listesi.json'), JSON.stringify({ kimlik: 'impl-F0', adimlar: [{ id: 'T01', durum: 'suruyor' }, { id: 'T04', durum: 'suruyor' }] }));
+    fs.writeFileSync(path.join(SP, 'work-list.json'), JSON.stringify({ list_id: 'impl-F0', steps: [{ id: 'T01', status: 'running' }, { id: 'T04', status: 'running' }] }));
     for (let i = 1; i <= 3; i++) expectH('paralel sinir: T04 ' + i + '. dogrulayici', HG, AH('[dogrulama] T04 tur ' + i, 'opus', 'high', HID), 'allow', null, ENVV2);
     expectH('paralel sinir: T04 4. reddedilir', HG, AH('[dogrulama] T04 tur 4', 'opus', 'high', HID), 'deny', 'task impl-F0/T04', ENVV2);
     expectH('paralel sinir: acik adim T01 kendi sayacinda', HG, AH('[dogrulama] T01 tur 1', 'opus', 'high', HID), 'allow', null, ENVV2);
-    check('paralel sinir: sayac anahtarlari', (() => { const d = JSON.parse(fs.readFileSync(VCP, 'utf8')); return d['adim:test-proj:impl-F0:task:T04'].n === 3 && d['adim:test-proj:impl-F0:task:T01'].n === 1 && !d['adim:test-proj:impl-F0:T01']; })(), fs.existsSync(VCP) ? fs.readFileSync(VCP, 'utf8') : 'yok');
-    fs.writeFileSync(path.join(SP, 'is-listesi.json'), JSON.stringify({ kimlik: 'impl-F0', adimlar: [] }));
+    check('paralel sinir: sayac anahtarlari', (() => { const d = JSON.parse(fs.readFileSync(VCP, 'utf8')); return d['step:test-proj:impl-F0:task:T04'].n === 3 && d['step:test-proj:impl-F0:task:T01'].n === 1 && !d['step:test-proj:impl-F0:T01']; })(), fs.existsSync(VCP) ? fs.readFileSync(VCP, 'utf8') : 'yok');
+    fs.writeFileSync(path.join(SP, 'work-list.json'), JSON.stringify({ list_id: 'impl-F0', steps: [] }));
   }
   expectH('paralel: iki task kimligi reddedilir', HG, W('T01 T03'), 'deny', 'tek task', ENVP);
   expectH('paralel: sonraki faz reddedilir', HG, W('T101'), 'deny', 'T101 hazir degil', ENVP);
@@ -842,22 +842,22 @@ check('MERGE-BASLA yazildi', /\tMERGE-BASLA\ts1\t[^\n]*agent=af000000000000001\t
 // Playbook candidate reminder: refresh the candidate list when a watched rule file changes.
 {
   const PD = path.join(TMP, 'pbaday'); fs.mkdirSync(PD, { recursive: true });
-  const GOREV = path.join(PD, 'gorev.md'), ADAY = path.join(PD, 'aday.md'), DIGER = path.join(PD, 'diger.md');
-  fs.writeFileSync(GOREV, 'x'); fs.writeFileSync(DIGER, 'x');
+  const TASK_FILE = path.join(PD, 'task.md'), CANDIDATE = path.join(PD, 'candidate.md'), OTHER = path.join(PD, 'other.md');
+  fs.writeFileSync(TASK_FILE, 'x'); fs.writeFileSync(OTHER, 'x');
   const RULESP = path.join(TMP, 'rules-pb.json');
-  fs.writeFileSync(RULESP, JSON.stringify({ playbookCandidate: { watch: [GOREV.replace(/\\/g, '/')], candidateFile: ADAY, windowMin: 15 } }));
+  fs.writeFileSync(RULESP, JSON.stringify({ playbookCandidate: { watch: [TASK_FILE.replace(/\\/g, '/')], candidateFile: CANDIDATE, windowMin: 15 } }));
   const penv = { ...ENV, AGENT_RULES_PATH: RULESP };
   const prun = (file, env = penv, raw) => spawnSync(process.execPath, [path.join(HOOKS, 'playbook-candidate-guard.js')], {
     input: raw !== undefined ? raw : JSON.stringify({ session_id: 's', cwd: TMP, tool_name: 'Edit', tool_input: { file_path: file } }), env, encoding: 'utf8', timeout: 15000 });
-  const r1 = prun(GOREV);
-  check('pb: aday yokken izlenen dosya -> exit 2', r1.status === 2 && r1.stderr.includes('PLAYBOOK ADAYI'), r1.status + ' ' + r1.stderr);
-  check('pb: izlenmeyen dosya sessiz', prun(DIGER).status === 0);
-  fs.writeFileSync(ADAY, 'y');
-  check('pb: aday yeni guncellendi -> sessiz', prun(GOREV).status === 0);
-  const old = (Date.now() - 20 * 60000) / 1000; fs.utimesSync(ADAY, old, old);
-  check('pb: aday eski -> exit 2', prun(GOREV).status === 2);
-  check('pb: buyuk/kucuk harf ve ters bolu farki yakalanir', prun(GOREV.toUpperCase().replace(/\//g, '\\')).status === 2);
-  check('pb: kural yok -> etkisiz', prun(GOREV, { ...ENV, AGENT_RULES_PATH: path.join(TMP, 'rules-yok.json') }).status === 0);
+  const r1 = prun(TASK_FILE);
+  check('pb: aday yokken izlenen dosya -> exit 2', r1.status === 2 && r1.stderr.includes('PLAYBOOK CANDIDATEI'), r1.status + ' ' + r1.stderr);
+  check('pb: izlenmeyen dosya sessiz', prun(OTHER).status === 0);
+  fs.writeFileSync(CANDIDATE, 'y');
+  check('pb: aday yeni guncellendi -> sessiz', prun(TASK_FILE).status === 0);
+  const old = (Date.now() - 20 * 60000) / 1000; fs.utimesSync(CANDIDATE, old, old);
+  check('pb: aday eski -> exit 2', prun(TASK_FILE).status === 2);
+  check('pb: buyuk/kucuk harf ve ters bolu farki yakalanir', prun(TASK_FILE.toUpperCase().replace(/\//g, '\\')).status === 2);
+  check('pb: kural yok -> etkisiz', prun(TASK_FILE, { ...ENV, AGENT_RULES_PATH: path.join(TMP, 'rules-yok.json') }).status === 0);
   check('pb: bozuk girdi sessiz', prun('', penv, 'bu json degil').status === 0);
 }
 

@@ -5,7 +5,7 @@ description: Bağımsız doğrulama (validasyon) akışı — talimat dosyasın�
 
 # Doğrulama akışı
 
-**Katman:** kullanıcı düzeyi kit | **Sürüm:** v1.2.0 | **Son güncelleme:** 2026-12-08
+**Katman:** kullanıcı düzeyi kit | **Sürüm:** v2.0.0 | **Son güncelleme:** 2026-12-08
 
 Doğrulamanın bağımsızlığı, sohbeti görmeyen izole bir alt ajanla sağlanır. İki şey güvenceye alınır: doğrulayıcı **yalnız verilen metinle** çalışır, sonuç **doğru yerden** okunur. Bu dosyadaki adımların hiçbiri atlanmaz, sırası değişmez — tek istisna §0'dır.
 
