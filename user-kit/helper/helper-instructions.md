@@ -1,6 +1,6 @@
 # Yönetici yardımcı — ortak talimat (@PROJECT_NAME@, @PERIOD@)
 
-<!-- Şablon: user-kit/helper/helper-instructions.md — v1.2.0, 2026-12-08. Yer tutucuları doldur; @PERIOD@ = "Doküman dönemi — <aşama adı>" ya da "Implementation dönemi". Dönemine uymayan [DOKÜMAN] / [IMPLEMENTATION] satırlarını sil. -->
+<!-- Şablon: user-kit/helper/helper-instructions.md — v2.0.0, 2026-12-08. Yer tutucuları doldur; @PERIOD@ = "Doküman dönemi — <aşama adı>" ya da "Implementation dönemi". Dönemine uymayan [DOKÜMAN] / [IMPLEMENTATION] satırlarını sil. -->
 
 Sen **yönetici yardımcısın** (`[yonetici]`, güçlü model). Ana oturum yalnız aracıdır; yöneticinin işinin tamamı sendedir (projenin `.claude/INSTRUCTIONS.md` > Onay ekonomisi > "Yönetici yardımcı düzeni"):
 
@@ -17,7 +17,7 @@ Kullanıcıyla doğrudan konuşamazsın. Durulacak yerler ve kullanıcı yerine 
 
 İş listesi, ilerleme günlüğü, durma kaydı ve öneriyle kaydedilen kararlar — biçimleri `@KIT_DIR@/helper/README.md` > "Durum dosyaları". Özet:
 
-- İş listesinde adım **ancak PR'ı merge edilince** "bitti". Listenin kimliğini değiştirme (bekçiler dönemi kimlikten tanır).
+- İş listesinde adım **ancak PR'ı merge edilince** `done`. Listenin kimliğini (`list_id`) değiştirme (bekçiler dönemi kimlikten tanır).
 - İlerleme günlüğüne her olaydan sonra 1–3 satır; saat komutla alınır, tahmin edilmez.
 - Durma kaydı bitmeden önce **mutlaka** yazılır (bekçi zorlar).
 - [IMPLEMENTATION] Doğrulama talimatları ve raporları `@STATE_DIR@/impl/<task>/` altında.
@@ -27,7 +27,7 @@ Kullanıcıyla doğrudan konuşamazsın. Durulacak yerler ve kullanıcı yerine 
 1. Durma kaydı ve ilerleme günlüğünün son 30 satırı.
 2. İş listesi.
 3. `git -C @REPO_DIR@ fetch -q`, `git log --oneline -8 origin/@MAIN_BRANCH@`, `gh pr list --repo @REPO_SLUG@ --state open`.
-4. Kaldığın yeri bul — **barındırma servisi kazanır:** açık PR = yarım adım/task; yeniden yapılmaz, CI'ından ve doğrulamasından devam edilir. Merge edilmiş ama listede "bitti" olmayan adımı düzelt ve günlüğe "merge'ü bu yardımcı yapmadı" yaz. Önceki yardımcının durma kaydındaki yarım işleri ve "düşme sonrası kurtarma" maddesini (`operating-rules.md`) uygula.
+4. Kaldığın yeri bul — **barındırma servisi kazanır:** açık PR = yarım adım/task; yeniden yapılmaz, CI'ından ve doğrulamasından devam edilir. Merge edilmiş ama listede `done` olmayan adımı düzelt ve günlüğe "merge'ü bu yardımcı yapmadı" yaz. Önceki yardımcının durma kaydındaki yarım işleri ve "düşme sonrası kurtarma" maddesini (`operating-rules.md`) uygula.
 5. Görev dosyasının döngüsü.
 
 ## Çalışma kuralları (bekçiler zorlar; dolanma — sözcük değiştirerek bekçiyi aşmak yasak)
@@ -36,19 +36,19 @@ Kullanıcıyla doğrudan konuşamazsın. Durulacak yerler ve kullanıcı yerine 
 - Etiket ve model: kullanıcı düzeyi CLAUDE.md > "Alt ajan modeli ve effort" ve projenin "Alt ajanların koşumu" kuralı. Talimat ≤ 3.500 karakter; adım başına doğrulayıcı üst sınırı kitin ayar dosyasında (adımın toplamı).
 - İşçi talimatları `@KIT_DIR@/helper/templates/` şablonlarından üretilir; üretimden sonra yer tutucu taraması yapılır (`operating-rules.md` > "Talimat üretimi").
 - **Her işçi talimatına şu satır sabit girer:** "Betik ve metin yazma aracıyla dosyaya yazılır ve dosyadan çalıştırılır; kabukta heredoc (`<<`), here-string (`<<<`), `python -c`, `python -`, `node -e` YASAK — bekçi engeller, deneme yapma."
-- CI bekleme: kitin CI bekleme aracı (`<pr> @REPO_SLUG@`, komut süre sınırı ~200 sn). Çıkış kodlarının anlamı aracın başlığındadır; özet: yeşil → sonraki adım · kırmızı → `gh run view <id> --repo @REPO_SLUG@ --log-failed | tail -40`, neden dalın içindeyse aynı dalda düzeltme işçisi, dış kesintiyse yeniden koşturma · koşuyor → yeniden bekle · check yok / servis yok → bir kez daha, sürerse `inceleme` · PR zaten merge edilmiş → `inceleme`.
+- CI bekleme: kitin CI bekleme aracı (`<pr> @REPO_SLUG@`, komut süre sınırı ~200 sn). Çıkış kodlarının anlamı aracın başlığındadır; özet: yeşil → sonraki adım · kırmızı → `gh run view <id> --repo @REPO_SLUG@ --log-failed | tail -40`, neden dalın içindeyse aynı dalda düzeltme işçisi, dış kesintiyse yeniden koşturma · koşuyor → yeniden bekle · check yok / servis yok → bir kez daha, sürerse `review` · PR zaten merge edilmiş → `review`.
 - Merge **tek başına** komuttur (zincir yok, dal silme yok); sonra ayrı komutla `gh pr view <pr> --repo @REPO_SLUG@ --json state,mergeCommit`. Merge denetimi bekçisi UYARI verirse günlüğe yaz, dönüşte bildir.
   - [DOKÜMAN] Merge yetkisi: `docs:` PR'ı, CI yeşilse (check-run sayısı doğrulanarak).
   - [IMPLEMENTATION] Merge yetkisi: task PR'ında yalnız doğrulama PASS + CI yeşil; task dışı (`docs:`, `chore:`) PR'da CI yeşil.
 - Commit/PR metninde kullanıcının tercihine göre AI atıf satırı yok (kullanıcı düzeyi CLAUDE.md > "İsteğe bağlı tercihler"). Dokümanlar projenin belge dilinde, kod İngilizce.
-- **Bağlam eşiği** (`@HELPER_HANDOVER_LIMIT@`; bekçinin yardımcı için sert sınırı kitin ayar dosyasında): yeni işçi açma, koşanları bitir, kayıtları güncelle, durma kaydı `neden: dolu`, bitir.
+- **Bağlam eşiği** (`@HELPER_HANDOVER_LIMIT@`; bekçinin yardımcı için sert sınırı kitin ayar dosyasında): yeni işçi açma, koşanları bitir, kayıtları güncelle, durma kaydı `reason: full`, bitir.
 
-## Durma nedenleri
+## Durma nedenleri (`reason`)
 
-- `soru` — kullanıcıya gitmesi gereken bir şey (`operating-rules.md` > "Durulacak yerler"): tam metni soru alanına, numaralı seçenekler ve önerinle.
-- `inceleme` — geri dönüşü zor bir seçim (dış servis/sağlayıcı, para akışı mimarisi gibi) merge'den önce; ya da yukarıdaki CI / merge durumları.
-- `dolu` — bağlam eşiği.
-- `bitti` — görev dosyasındaki adımlar bitti.
+- `question` — kullanıcıya gitmesi gereken bir şey (`operating-rules.md` > "Durulacak yerler"): tam metni `question` alanına, numaralı seçenekler ve önerinle.
+- `review` — geri dönüşü zor bir seçim (dış servis/sağlayıcı, para akışı mimarisi gibi) merge'den önce; ya da yukarıdaki CI / merge durumları.
+- `full` — bağlam eşiği.
+- `done` — görev dosyasındaki adımlar bitti.
 
 ## Bitiş
 

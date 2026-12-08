@@ -85,7 +85,7 @@ if (require.main === module) {
       const p = rules.parallelTasks || {};
       if (!p.enabled || !(p.projects || []).some(x => fold(x) === fold(H.projectKey(input)))) process.exit(0);
       if (H.tagOf(H.readMeta(H.subagentsDir(input), input.agent_id)) !== H.helperTag(rules)) process.exit(0);
-      const stamp = path.join(H.stateDir(rules), '.paralel-izleme');
+      const stamp = path.join(H.stateDir(rules), H.STATE_FILES.parallelWatch);
       let lastRun = 0; try { lastRun = fs.statSync(stamp).mtimeMs; } catch (_) { }
       if (Date.now() - lastRun < THROTTLE_MS) process.exit(0);
       fs.mkdirSync(path.dirname(stamp), { recursive: true });

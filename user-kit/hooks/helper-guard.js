@@ -54,7 +54,7 @@ function evaluate(input, rules) {
   const errors = [];
   if (!H.helperModeOn(rules, input)) {
     verifierCap(input, rules, errors);
-    return { errors, role: 'kapali' };
+    return { errors, role: 'off' };
   }
   const tool = input.tool_name || '';
   const ti = input.tool_input || {};
@@ -63,7 +63,7 @@ function evaluate(input, rules) {
   const meta = input.agent_id ? H.readMeta(dir, input.agent_id) : null;
   const depth = meta ? Number(meta.spawnDepth) || 1 : 0;
   const callerTag = H.tagOf(meta);
-  const role = !input.agent_id ? 'ana' : callerTag === htag ? 'yardimci' : depth >= 3 ? 'kontrolcu' : 'isci';
+  const role = !input.agent_id ? 'main' : callerTag === htag ? 'helper' : depth >= 3 ? 'checker' : 'worker';
   let wantsLock = false;
   let mergeStart = null;
 
@@ -71,27 +71,27 @@ function evaluate(input, rules) {
     const m = /^\s*\[([^\]]+)\]/.exec(String(ti.description || ''));
     const newTag = m ? fold(m[1]).trim() : '';
     if (newTag === htag) {
-      if (role !== 'ana') errors.push('[' + htag + '] yalniz ana oturum acar (cagiran: ' + role + ')');
+      if (role !== 'main') errors.push('[' + htag + '] yalniz ana oturum acar (cagiran: ' + role + ')');
       else {
         const live = H.liveHelpers(dir, rules);
         if (live.length) errors.push('ayni anda tek yardimci: calisan [' + htag + '] var (' + live.join(', ') + '); once o bitmeli ya da ' + ((rules.helperMode && rules.helperMode.staleMinutes) || 15) + ' dk sessiz kalmali (ana oturumun durdurdugu yardimci icin: node ~/.claude/hooks/tools/helper-dead.js <id>)');
         else wantsLock = true;
       }
     }
-    if (role === 'kontrolcu') errors.push('kontrolcu (3. kat) ajan acamaz');
-    if (role === 'yardimci' && ti.run_in_background === true) errors.push('yardimci arka planda ajan acamaz; on planda ac');
+    if (role === 'checker') errors.push('kontrolcu (3. kat) ajan acamaz');
+    if (role === 'helper' && ti.run_in_background === true) errors.push('yardimci arka planda ajan acamaz; on planda ac');
   } else if (tool === 'Write' || tool === 'Edit' || tool === 'NotebookEdit') {
     // A sub-agent cannot write the log the second line of defence relies on.
-    if (role !== 'ana' && LOG_NAME.test(String(ti.file_path || ti.notebook_path || ''))) errors.push('alt ajan bekci gunlugune yazamaz');
+    if (role !== 'main' && LOG_NAME.test(String(ti.file_path || ti.notebook_path || ''))) errors.push('alt ajan bekci gunlugune yazamaz');
   } else if (tool === 'Monitor') {
-    if (role === 'yardimci') errors.push('yardimci Monitor calistiramaz; on planda Bash yoklamasi kullan (her cagri < 170 sn)');
+    if (role === 'helper') errors.push('yardimci Monitor calistiramaz; on planda Bash yoklamasi kullan (her cagri < 170 sn)');
   } else if (tool === 'Bash' || tool === 'PowerShell') {
-    if (role === 'yardimci' && ti.run_in_background === true) errors.push('yardimci arka planda komut calistiramaz; on planda calistir (her cagri < 170 sn)');
-    if (role !== 'ana' && logWriteHit(ti.command)) {
+    if (role === 'helper' && ti.run_in_background === true) errors.push('yardimci arka planda komut calistiramaz; on planda calistir (her cagri < 170 sn)');
+    if (role !== 'main' && logWriteHit(ti.command)) {
       errors.push('alt ajan bekci gunlugune yazamaz (okumak serbest)');
     }
     const hit = mergeHit(ti.command, input.cwd);
-    if (hit && (role === 'isci' || role === 'kontrolcu')) {
+    if (hit && (role === 'worker' || role === 'checker')) {
       errors.push('isci merge edemez (' + hit + '): PR\'i yardimci (ya da ana oturum) CI yesilse merge eder; push et, PR ac ve bitir');
     } else if (hit) {
       // START of the helper's or main session's merge command: tools/helper-check.js checks that GitHub's
@@ -121,7 +121,7 @@ function evaluate(input, rules) {
 //    the ready tasks first. Merging is a quick command and stays allowed. On error silent (the guard does
 //    not stop the work). Returns the started { k, task }.
 function parallelRule(input, rules, role, errors) {
-  if (role !== 'yardimci') return null;
+  if (role !== 'helper') return null;
   const cfg = P.config(rules, input);
   if (!cfg) return null;
   const tool = input.tool_name || '';
@@ -186,7 +186,7 @@ if (require.main === module) {
     } else if (r.mergeStart) {
       const ti = input.tool_input || {};
       for (const pm of r.mergeStart) {
-        log([new Date().toISOString(), 'MERGE-BASLA', input.session_id, input.cwd, input.tool_name, '-', '-', '-', String(ti.command || '').slice(0, 160), input.agent_id ? 'agent=' + input.agent_id : 'ana', 'pr=' + pm.pr + (pm.repo ? ' repo=' + pm.repo : '')]);
+        log([new Date().toISOString(), 'MERGE-START', input.session_id, input.cwd, input.tool_name, '-', '-', '-', String(ti.command || '').slice(0, 160), input.agent_id ? 'agent=' + input.agent_id : 'main', 'pr=' + pm.pr + (pm.repo ? ' repo=' + pm.repo : '')]);
       }
     }
     process.exit(0);

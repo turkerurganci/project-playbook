@@ -1,6 +1,6 @@
 // Parallel tasks within a phase: prints the tasks that can start now in the open phase.
 // Usage (from the project root): node ~/.claude/hooks/tools/ready-tasks.js [--json]
-// Source: plan and tracker on origin/main; started tasks under the helper state directory paralel/<list id>/.
+// Source: plan and tracker on origin/main; started tasks under the helper state directory parallel/<list id>/.
 // The guard (helper-guard.js, rule 6) uses the same computation.
 const path = require('path');
 const { loadRules } = require('../lib/rules');

@@ -1,4 +1,4 @@
-<!-- Şablon: user-kit/helper/templates/merge-queue.md — v1.2.0, 2026-12-08. Sıralı birleştirme işçisi ([kapanis]): PASS almış ve ana dal ilerlediği için yalnız kayıt belgelerinde çakışan dallar. Çakışmasız dallar buraya gelmez (gh pr update-branch ile güncellenir). Ortak dosyanın sonuna ekleyen dallar da sırayla buradadır (operating-rules.md §6). Üretimden sonra yer tutucu taraması. Bu yorumu üretilen talimattan sil. -->
+<!-- Şablon: user-kit/helper/templates/merge-queue.md — v2.0.0, 2026-12-08. Sıralı birleştirme işçisi ([kapanis]): PASS almış ve ana dal ilerlediği için yalnız kayıt belgelerinde çakışan dallar. Çakışmasız dallar buraya gelmez (gh pr update-branch ile güncellenir). Ortak dosyanın sonuna ekleyen dallar da sırayla buradadır (operating-rules.md §6). Üretimden sonra yer tutucu taraması. Bu yorumu üretilen talimattan sil. -->
 Sıralı birleştirme: aşağıdaki PR dallarının her birine **sırayla** `origin/@MAIN_BRANCH@`'i birleştir ve push'la. Hepsi doğrulamadan PASS aldı; ana dal ilerlediği için çakışıyorlar. Kod değiştirmezsin.
 
 Liste (bu sırayla): @MERGE_LIST@

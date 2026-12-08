@@ -98,7 +98,7 @@
   "subagentContextCapTokens": 400000,
   "contextCapAllowedCommands": ["git", "gh", "cd", "echo", "printf", "tr", "wc", "pwd", "ls", "date", "grep", "sort", "uniq"],
   "verifierWarnPerStep": 20,
-  "_comment_verifierMax": "helper-guard.js blocks the verifier call that would exceed verifierMaxPerStep for one step. Step = the open step of the helper work list (a worker taking over keeps the same counter), the single task id of the verifier description in the parallel task mode, otherwise the top-level agent. The main session is not counted. When the work list carries a top-level \"kimlik\" field the key is 'adim:<project>:<kimlik>:<step>', so equally named steps of different periods do not share a counter.",
+  "_comment_verifierMax": "helper-guard.js blocks the verifier call that would exceed verifierMaxPerStep for one step. Step = the open step of the helper work list (a worker taking over keeps the same counter), the single task id of the verifier description in the parallel task mode, otherwise the top-level agent. The main session is not counted. When the work list carries a top-level \"list_id\" field the key is 'step:<project>:<list_id>:<step>', so equally named steps of different periods do not share a counter.",
   "verifierMaxPerStep": 20,
   "_comment_helperMode": "Helper mode (single switch: helperMode.enabled, tools/switch.js). Off, or for a session whose project folder name (under ~/.claude/projects) is not in projects, the [yonetici] tag is rejected and helper-guard / helper-stop-guard do nothing. stateDir holds the work list, the progress note and the stop record. repos: GitHub repositories (owner/name) whose merges tools/helper-check.js audits.",
   "helperMode": {
@@ -108,7 +108,7 @@
     "stateDir": "~/.claude/helper-state/default",
     "staleMinutes": 15,
     "stopBlockMax": 2,
-    "stopReasons": ["dolu", "soru", "inceleme", "bitti"],
+    "stopReasons": ["full", "question", "review", "done"],
     "repos": []
   },
   "tagContextCaps": {
@@ -152,6 +152,6 @@
     "Ajan talimati <= 3500 karakter; test ciktisi ozet satiri, buyuk belgeler grep + satir araligi (bekci zorlar).",
     "Kabukta heredoc, here-string, `python -c` / `node -e` yasak (commit/PR metni disinda): betigi Write ile dosyaya yaz, dosyadan calistir (bekci zorlar).",
     "Her merge sonrasi denetim ozeti (bekci) maliyet gunlugune yazilir.",
-    "Faz ici paralel task (yalniz parallelTasks.projects, is listesi kimligi listIdPrefix ile baslar): yardimci hazir task'larin hepsini (en cok cap) ayni mesajda, her biri isolation: worktree ile baslatir; bos yer ve hazir task varken dogrulama acamaz (bekci zorlar; liste: node ~/.claude/hooks/tools/ready-tasks.js)."
+    "Faz ici paralel task (yalniz parallelTasks.projects, is listesi list_id degeri listIdPrefix ile baslar): yardimci hazir task'larin hepsini (en cok cap) ayni mesajda, her biri isolation: worktree ile baslatir; bos yer ve hazir task varken dogrulama acamaz (bekci zorlar; liste: node ~/.claude/hooks/tools/ready-tasks.js)."
   ]
 }

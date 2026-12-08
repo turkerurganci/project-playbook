@@ -1,28 +1,42 @@
 // Helper mode shared helpers. Single switch: agent-rules.json > helperMode.enabled.
 // While the switch is off, or the session's project is not in helperMode.projects, no rule applies.
 //
-// State directory contract (helperMode.stateDir). The file names and JSON fields below are shared
-// with the helper mode instructions (user-kit/helper/); they are data, not code names, and change
-// together with those instructions only:
-//   is-listesi.json   work list: { kimlik, adimlar: [{ id, durum: bekliyor|suruyor|bitti, pr, repo }] }
-//   durma-kaydi.json  stop record: { neden, son_merge_sha, yarim_is, siradaki_adim, gorev_dosyasi, soru }
-//   olu-yardimcilar.json  helpers marked dead by the main session (tools/helper-dead.js)
-//   paralel/<kimlik>/<task>.json|.para|.bekliyor  started / money / waiting task markers
-//   otomatik-merge/<pr>.json  marker written by an automatic merger, if one is used
+// State directory contract (helperMode.stateDir). STATE_FILES below is the single source of the file
+// names; the file names, JSON fields and values are shared with the helper mode instructions
+// (user-kit/helper/) and the kit README, and change together with them only:
+//   work-list.json    { list_id, steps: [{ id, name, status: waiting|running|done, pr, repo, merge_sha, task_file }] }
+//   stop-record.json  { reason: full|question|review|done, time, last_merge_sha, unfinished_work, next_step,
+//                       task_file, question, summary }
+//   progress.md       progress log written by the helper
+//   dead-helpers.json helpers marked dead by the main session (tools/helper-dead.js)
+//   parallel/<list_id>/<task>.json|.money|.waiting  started / money / waiting task markers
+//   auto-merge/<pr>.json  marker written by an automatic merger, if one is used
+//   .helper-lock, .stop-blocks.json, .check-since, .parallel-fetch, .parallel-watch  guard internals
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { fold, LOG } = require('./rules');
 
 const STATE_FILES = {
-  workList: 'is-listesi.json',
-  stopRecord: 'durma-kaydi.json',
-  deadHelpers: 'olu-yardimcilar.json',
-  helperLock: '.yardimci-kilit',
+  workList: 'work-list.json',
+  stopRecord: 'stop-record.json',
+  progressLog: 'progress.md',
+  deadHelpers: 'dead-helpers.json',
+  helperLock: '.helper-lock',
   stopBlocks: '.stop-blocks.json',
-  parallelDir: 'paralel',
-  autoMergeDir: 'otomatik-merge',
+  checkSince: '.check-since',
+  parallelFetch: '.parallel-fetch',
+  parallelWatch: '.parallel-watch',
+  parallelDir: 'parallel',
+  moneyExt: '.money',
+  waitingExt: '.waiting',
+  autoMergeDir: 'auto-merge',
 };
+
+// Work list step status values and stop record reasons (agent-rules.json > helperMode.stopReasons
+// defaults to STOP_REASONS).
+const STEP_STATUS = { waiting: 'waiting', running: 'running', done: 'done' };
+const STOP_REASONS = ['full', 'question', 'review', 'done'];
 
 function subagentsDir(input) {
   if (process.env.AGENT_SUBAGENTS_DIR) return process.env.AGENT_SUBAGENTS_DIR;
@@ -162,14 +176,14 @@ function readWorkList(rules) {
   return JSON.parse(fs.readFileSync(path.join(stateDir(rules), STATE_FILES.workList), 'utf8'));
 }
 
-// Work list id ("kimlik", e.g. a period or phase id) keeps equally named steps of different periods
+// Work list id ("list_id", e.g. a period or phase id) keeps equally named steps of different periods
 // from sharing a counter.
 function openStepInfo(rules) {
   try {
     const doc = readWorkList(rules);
-    const list = doc.adimlar || [];
-    const s = list.find(a => a.durum === 'suruyor') || list.find(a => a.durum === 'bekliyor');
-    const listId = typeof doc.kimlik === 'string' ? doc.kimlik.trim() : '';
+    const list = doc.steps || [];
+    const s = list.find(a => a.status === STEP_STATUS.running) || list.find(a => a.status === STEP_STATUS.waiting);
+    const listId = typeof doc.list_id === 'string' ? doc.list_id.trim() : '';
     return s ? { id: String(s.id), listId } : { id: '', listId };
   } catch (_) { return { id: '', listId: '' }; }
 }
@@ -192,20 +206,20 @@ function verifierStepKey(input, rules) {
   if (helperModeOn(rules, input)) {
     const hi = chain.findIndex(c => tagOf(c.meta) === helperTag(rules));
     if (hi >= 0) {
-      // Key: 'adim:<project>:<listId>:<step>' when the list has an id; without one the shorter form
-      // 'adim:<project>:<step>' (kept for lists without an id).
+      // Key: 'step:<project>:<listId>:<step>' when the list has an id; without one the shorter form
+      // 'step:<project>:<step>' (kept for lists without an id).
       const { id: step, listId } = openStepInfo(rules);
       // Parallel task mode: step = the verified task. A single open-step counter would collect every
       // task's verifiers and stop all verification before any task used its own share.
       const task = parallelTaskOf(input, rules, listId);
-      if (task) return { key: 'adim:' + projectKey(input) + ':' + listId + ':task:' + task, label: 'task ' + listId + '/' + task };
-      if (step) return { key: 'adim:' + projectKey(input) + ':' + (listId ? listId + ':' : '') + step, label: 'adim ' + (listId ? listId + '/' : '') + step };
+      if (task) return { key: 'step:' + projectKey(input) + ':' + listId + ':task:' + task, label: 'task ' + listId + '/' + task };
+      if (step) return { key: 'step:' + projectKey(input) + ':' + (listId ? listId + ':' : '') + step, label: 'adim ' + (listId ? listId + '/' : '') + step };
       const worker = chain[Math.max(hi - 1, 0)].id;
-      return { key: 'isci:' + input.session_id + ':' + worker, label: 'isci ' + worker };
+      return { key: 'worker:' + input.session_id + ':' + worker, label: 'isci ' + worker };
     }
   }
   const top = chain.length ? chain[chain.length - 1].id : input.agent_id;
-  return { key: 'kok:' + input.session_id + ':' + top, label: 'ajan ' + top };
+  return { key: 'root:' + input.session_id + ':' + top, label: 'ajan ' + top };
 }
 
 function verifierCounterPath() {
@@ -242,4 +256,4 @@ function takeVerifierSlot(key, max, now = Date.now()) {
   }
 }
 
-module.exports = { STATE_FILES, subagentsDir, projectKey, helperModeOn, helperTag, stateDir, readMeta, tagOf, allMetas, liveHelpers, startedAt, deadHelpers, lockFresh, takeLock, readWorkList, openStep, openStepInfo, verifierStepKey, takeVerifierSlot };
+module.exports = { STATE_FILES, STEP_STATUS, STOP_REASONS, subagentsDir, projectKey, helperModeOn, helperTag, stateDir, readMeta, tagOf, allMetas, liveHelpers, startedAt, deadHelpers, lockFresh, takeLock, readWorkList, openStep, openStepInfo, verifierStepKey, takeVerifierSlot };

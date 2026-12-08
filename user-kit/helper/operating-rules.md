@@ -1,13 +1,13 @@
 # Yönetici yardımcı düzeni — işletim kuralları
 
-**Katman:** kullanıcı düzeyi kit | **Sürüm:** v1.2.0 | **Son güncelleme:** 2026-12-08
+**Katman:** kullanıcı düzeyi kit | **Sürüm:** v2.0.0 | **Son güncelleme:** 2026-12-08
 
 > Bu dosya düzenin **nasıl işletileceğini** yazar; yardımcı ve ana oturum okur. Düzenin proje tarafı (ne zaman açık, merge yetkisi, doğrulama) projenin `.claude/INSTRUCTIONS.md`'sindedir (Onay ekonomisi > "Yönetici yardımcı düzeni"). Yer tutucular ve durum dosyaları: [`README.md`](README.md).
 
 ## 1. Roller
 
 - **Ana oturum yalnız aracıdır.** Yardımcıyı tek satırlık görev metniyle açar (ortak talimatın ve görev dosyasının yolu), yardımcı dönünce durma kaydını okur, bekçi uyarılarını ve anormallikleri kullanıcıya bildirir. Merge, işçi açma ve kayıt güncelleme yardımcıdadır; ana oturum bunları yapmaz.
-- **Yardımcı `soru` ile durunca** ana oturum soruyu **aynı chat'te** kullanıcıya sorar, cevabı görev dosyasına yazar ve sonraki yardımcıyı **aynı chat'ten** açar. Kullanıcı istemedikçe yeni chat'e geçilmez; "yeni chat'e şunu yapıştır" mesajı verilmez.
+- **Yardımcı `question` ile durunca** ana oturum soruyu **aynı chat'te** kullanıcıya sorar, cevabı görev dosyasına yazar ve sonraki yardımcıyı **aynı chat'ten** açar. Kullanıcı istemedikçe yeni chat'e geçilmez; "yeni chat'e şunu yapıştır" mesajı verilmez.
 - **Düzen kalıcıdır:** bir kez açıldıktan sonra açılışta yeniden sorulmaz. Adım bitince sıradaki adım sorulmadan başlar; ne yardımcı ne ana oturum "istersen başlatırım" diye bitirir.
 - **Alt ajan arka plan ajanı açamaz:** yardımcının açtığı ajanlar (istense de) ön planda koşar; yardımcı açtığı grubun tamamı dönene kadar başka iş yapamaz. Bu yüzden grup kuralları (§4) vardır.
 
@@ -34,7 +34,7 @@ Kullanıcı "soru bekleme, benim yerime karar ver" dediği dönemde (görev dosy
 
 - Yardımcı soruları **kurala en uygun ve en güvenli** seçenekle karara bağlar, gerekçesini öneriyle kaydedilen kararlar dosyasına ("kullanıcı yerine karar" etiketiyle) ve günlüğe yazar, devam eder. Eskalasyon, plan düzeltmesi, geri dönüşü zor seçim, metodoloji/kurulum belgesi önerisi ve ⚠ listesi dahil.
 - **Kural dışı yol seçilmez:** bekçi atlaması, doğrulamasız merge, kapsamı daraltılmış yeniden doğrulama hiçbir gerekçeyle seçenek değildir.
-- **Yalnız kullanıcının fiziksel olarak verebileceği girdi** (sunucu erişimi, hesap, sır/anahtar, alan adı, sözleşme, para harcayan işlem) task'ı "kullanıcı girdisi bekliyor" (`BLOCKED (OWNER_INPUT)`) diye işaretler; bağımlı olmayan task'larla ve sonraki fazlarla devam edilir. Bütün yollar yalnız böyle bir girdiye takılırsa `soru` ile durulur; soru alanında yalnız istenen girdilerin listesi bulunur.
+- **Yalnız kullanıcının fiziksel olarak verebileceği girdi** (sunucu erişimi, hesap, sır/anahtar, alan adı, sözleşme, para harcayan işlem) task'ı "kullanıcı girdisi bekliyor" (`BLOCKED (OWNER_INPUT)`) diye işaretler; bağımlı olmayan task'larla ve sonraki fazlarla devam edilir. Bütün yollar yalnız böyle bir girdiye takılırsa `question` ile durulur; `question` alanında yalnız istenen girdilerin listesi bulunur.
 
 **Neden:** Kullanıcının yerine karar verme yetkisi, kuralın izin verdiği seçenekler arasında seçim yetkisidir; kuralı değiştirme yetkisi değildir.
 
@@ -45,7 +45,7 @@ Kullanıcı "soru bekleme, benim yerime karar ver" dediği dönemde (görev dosy
 - **Açık task sınırı makine kaynağına göre seçilir** (çekirdek, bellek; her işçinin derleme + test + veritabanı konteyneri) ve kitin ayar dosyasına yazılır. Sınır ile o an gerçekten çalışan ajan sayısı aynı şey değildir: grup beklemesi yüzünden sınırın ancak bir kısmı aktiftir; gerçek aktif ajan sayısı günlükten ölçülür ve sınır ölçüme göre ayarlanır.
 - **Tek mesaj, bütün ajanlar.** O an açılabilecek bütün ajanlar — yeni işçiler, düzeltme işçileri, CI'ı yeşil PR'ların doğrulayıcıları, birleştirme işçileri — **tek mesajda** birlikte açılır. Tek bir işçi yalnız başına bir mesajda açılmaz; CI'ı yeşil PR işçiler dönene kadar doğrulamasız bekletilmez.
 - **Tur sırası:** her turun başında önce hızlı kapanışlar yapılır (PASS + CI yeşil PR'ların merge'ü, çakışmasız dalların güncellenmesi — tek komutluk işler), **sonra** bütün ajanlar tek mesajda açılır. Aynı mesajda yeni task çağrıları doğrulayıcılardan **önce** yazılır: bekçi çağrıları sırayla değerlendirir ve boş yer + hazır task varken doğrulayıcıyı reddeder.
-- **Bekleyen task yer tutmaz.** Başka bir PR'ın merge'ünü bekleyen task'ın başlatma işareti kaldırılır, yerine bekçinin bekleme işareti yazılır (içinde beklenen PR); bekçi o task'ı hazır saymaz ve yer tutmuş saymaz. Beklenen task bitince işaret kendiliğinden düşer; işçi yeniden başlatılır.
+- **Bekleyen task yer tutmaz.** Başka bir PR'ın merge'ünü bekleyen task'ın başlatma işareti (`parallel/<list_id>/<task>.json`) kaldırılır, yerine bekçinin bekleme işareti (`<task>.waiting`) yazılır (içinde beklenen PR); bekçi o task'ı hazır saymaz ve yer tutmuş saymaz. Beklenen task bitince işaret kendiliğinden düşer; işçi yeniden başlatılır.
 - **Numara aralıkları baştan verilir.** Paralel işçiler aynı ertelenen iş kaydı numarasını alabilir; yardımcı her işçiye ayrı bir numara aralığı verir (`@BACKLOG_ID_RANGE@`).
 - **Paralel izleme bekçisi** yardımcının ajan turu dönünce seyrek aralıkla (ayar dosyasında; dakikalar mertebesinde) bakar: boşta bekleyen PR, ana dalla çakışma, PR baş commit'inin dal ucunu göstermemesi, iş kaydı numarası çakışması, ana dal CI kırmızısı, boş yer + hazır task. Sorun yoksa sessizdir ve belirteç harcamaz; yardımcı kendisi tarama betiği koşmaz. Geri bildirim gelirse satırlarının **hepsi aynı turda** giderilir (boştaki PR'a doğrulayıcı/düzeltme/birleştirme işçisi, boş yere hazır task, numara çakışmasına yeni aralık, eski baş commit'e PR'ı kapatıp yeniden açma). Yeni bir sorun türü görülürse görev dosyasına kural eklenir.
 - **Aynı kaynağı farklı kullanan iki task:** iki paralel task aynı kaynağı (tablo, kayıt türü, dosya) farklı yollarla kullanıyorsa, ikincisinin doğrulama talimatına "dalı açınca ana dalı birleştir, birleşik ağaçta doğrula; 'kaynak kullanımda mı' kuralı öteki task'ın yeni kayıt türlerini de sayıyor mu bak" satırı eklenir. Metin çakışmasının olmaması davranış uyumu demek değildir.

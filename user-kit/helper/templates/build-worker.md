@@ -1,4 +1,4 @@
-<!-- Şablon: user-kit/helper/templates/build-worker.md — v1.2.0, 2026-12-08. Yapım işçisi talimatı. Projeye özgü yer tutucuları bir kez, task'a özgü olanları her üretimde doldur; üretimden sonra yer tutucu taraması (operating-rules.md §9). Bu yorumu üretilen talimattan sil. -->
+<!-- Şablon: user-kit/helper/templates/build-worker.md — v2.0.0, 2026-12-08. Yapım işçisi talimatı. Projeye özgü yer tutucuları bir kez, task'a özgü olanları her üretimde doldur; üretimden sonra yer tutucu taraması (operating-rules.md §9). Bu yorumu üretilen talimattan sil. -->
 `@REPO_DIR@/.claude/skills/task/SKILL.md` akışıyla @TASK_ID@'yi yap (`/task @TASK_ID@`): @TASK_TITLE@. Task tanımı `Docs/11_IMPLEMENTATION_PLAN.md` içinde `#### @TASK_ID@` bloğu (`grep -n` ile bul, yalnız o bloğu oku).
 
 - **Çalışma yeri:** kendi worktree'n. `git fetch -q`, sonra dal `@BRANCH@`'i `origin/@MAIN_BRANCH@`'den aç. Başka worktree'ye erişme; ana çalışma ağacında dosya değiştirme. PR base `@MAIN_BRANCH@`. Rapor `Docs/TASK_REPORTS/@TASK_ID@_REPORT.md`.

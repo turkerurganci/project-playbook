@@ -1,6 +1,6 @@
 # Yönetici yardımcı düzeni — kit içeriği
 
-**Katman:** kullanıcı düzeyi kit | **Sürüm:** v1.2.0 | **Son güncelleme:** 2026-12-08
+**Katman:** kullanıcı düzeyi kit | **Sürüm:** v2.0.0 | **Son güncelleme:** 2026-12-08
 
 Bu klasör, uzun ve çok adımlı işlerin (doküman aşamaları, implementation fazları) **yönetici yardımcı düzeniyle** yürütülmesi için şablonları ve işletim kurallarını taşır. Kurulumda `~/.claude/helper/` altına kopyalanır; bir projede düzen açılınca şablonlardan o projenin talimatları üretilir.
 
@@ -88,9 +88,9 @@ Düzenin proje tarafı (ne zaman açık, merge yetkisinin kapsamı, doğrulaman�
 
 Yardımcının durum klasöründe dört kalıcı dosya bulunur. Dosya adları ve alan adları bekçilerin okuduğu biçimdedir; kesin adlar kitin README'sindedir. İçerikleri:
 
-- **İş listesi** (JSON): kimlik (bekçiler implementation dönemini kimlik önekinden tanır) ve adımlar — her adımda kimlik, ad, durum (bekliyor / sürüyor / bitti), PR, depo, merge SHA, görev dosyası. **Adım ancak PR'ı merge edilince "bitti" olur.**
+- **İş listesi** (JSON): `list_id` (bekçiler implementation dönemini bu kimliğin önekinden tanır) ve `steps` — her adımda kimlik (`id`), ad (`name`), durum (`status`: `waiting` / `running` / `done`), PR (`pr`), depo (`repo`), merge SHA (`merge_sha`), görev dosyası (`task_file`). **Adım ancak PR'ı merge edilince `done` olur.**
 - **İlerleme günlüğü** (Markdown): her olaydan sonra 1–3 satır, başında komutla alınmış saat (`date -Iseconds`; tahmin edilmez): adım, ne oldu, sıradaki.
-- **Durma kaydı** (JSON): yardımcı bitmeden önce mutlaka yazılır (bekçi zorlar) — neden (dolu / soru / inceleme / bitti), zaman, son merge SHA, yarım işler (task, dal, PR, CI, doğrulama durumu), sıradaki adım, görev dosyası, soru (tam metin), özet.
+- **Durma kaydı** (JSON): yardımcı bitmeden önce mutlaka yazılır (bekçi zorlar) — neden (`reason`: `full` / `question` / `review` / `done`), zaman (`time`), son merge SHA (`last_merge_sha`), yarım işler (`unfinished_work`: task, dal, PR, CI, doğrulama durumu), sıradaki adım (`next_step`), görev dosyası (`task_file`), soru (`question`, tam metin), özet (`summary`).
 - **Öneriyle kaydedilen kararlar** (Markdown): ⚠ kararlar ve kullanıcı yerine verilen kararlar, dönem/faz başlığı altında, her biri tek sade cümle; kullanıcıya dönem sonunda topluca gösterilir.
 
 JSON durum dosyaları BOM'suz yazılır (yazma aracıyla); BOM ekleyen kabuk komutlarıyla yazılan kaydı bekçi reddeder.

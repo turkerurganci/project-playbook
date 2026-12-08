@@ -98,7 +98,7 @@ function readMain(cwd, cfg, stamp) {
 
 // The helper work list id; the parallel rules apply only while it starts with listIdPrefix.
 function listId(rules) {
-  try { return String(H.readWorkList(rules).kimlik || ''); } catch (_) { return ''; }
+  try { return String(H.readWorkList(rules).list_id || ''); } catch (_) { return ''; }
 }
 
 function startedDir(rules, k) { return path.join(H.stateDir(rules), H.STATE_FILES.parallelDir, k.replace(/[^\w.-]/g, '_')); }
@@ -111,37 +111,37 @@ function markStarted(rules, k, task, info) {
   const d = startedDir(rules, k);
   fs.mkdirSync(d, { recursive: true });
   try { fs.writeFileSync(path.join(d, task + '.json'), JSON.stringify({ at: new Date().toISOString(), ...info }), { flag: 'wx' }); } catch (_) { /* exists */ }
-  try { fs.unlinkSync(path.join(d, task + '.bekliyor')); } catch (_) { /* none */ }
+  try { fs.unlinkSync(path.join(d, task + H.STATE_FILES.waitingExt)); } catch (_) { /* none */ }
 }
 
 // Money task marker: a task opened with a [yapim-para] worker (continuation and fix workers included)
-// gets <task>.para.
+// gets <task>.money.
 function markMoney(rules, k, task) {
   const d = startedDir(rules, k);
   fs.mkdirSync(d, { recursive: true });
-  try { fs.writeFileSync(path.join(d, task + '.para'), new Date().toISOString()); } catch (_) { /* silent */ }
+  try { fs.writeFileSync(path.join(d, task + H.STATE_FILES.moneyExt), new Date().toISOString()); } catch (_) { /* silent */ }
 }
 
-function isMoney(rules, k, task) { return fs.existsSync(path.join(startedDir(rules, k), task + '.para')); }
+function isMoney(rules, k, task) { return fs.existsSync(path.join(startedDir(rules, k), task + H.STATE_FILES.moneyExt)); }
 
 function listWaiting(rules, k) {
-  try { return fs.readdirSync(startedDir(rules, k)).filter(n => /\.bekliyor$/.test(n)).map(n => n.replace(/\.bekliyor$/, '')); } catch (_) { return []; }
+  try { return fs.readdirSync(startedDir(rules, k)).filter(n => n.endsWith(H.STATE_FILES.waitingExt)).map(n => n.slice(0, -H.STATE_FILES.waitingExt.length)); } catch (_) { return []; }
 }
 
 // Open phase state: { k, phase, ready, running, waiting, free } or null (rule does not apply).
 function state(rules, input, cfg) {
   const k = listId(rules);
   if (!k.startsWith(cfg.listIdPrefix)) return null;
-  const { plan, tracker } = readMain(input.cwd || process.cwd(), cfg, path.join(H.stateDir(rules), '.paralel-fetch'));
+  const { plan, tracker } = readMain(input.cwd || process.cwd(), cfg, path.join(H.stateDir(rules), H.STATE_FILES.parallelFetch));
   const r = compute(plan, tracker, listStarted(rules, k));
-  // A waiting task (<task>.bekliyor: waits for another PR's merge) is not ready and holds no slot. The
+  // A waiting task (<task>.waiting: waits for another PR's merge) is not ready and holds no slot. The
   // marker is removed when the task starts, and drops by itself once the awaited task (the first other
   // task id inside the marker) is ✓ in the tracker.
   const status = parseTracker(tracker).status;
   const waiting = listWaiting(rules, k).filter(t => {
-    let body = ''; try { body = fs.readFileSync(path.join(startedDir(rules, k), t + '.bekliyor'), 'utf8'); } catch (_) { }
+    let body = ''; try { body = fs.readFileSync(path.join(startedDir(rules, k), t + H.STATE_FILES.waitingExt), 'utf8'); } catch (_) { }
     const awaited = (body.match(TASK_ID) || []).find(x => x !== t);
-    if (awaited && String(status[awaited] || '').includes('✓')) { try { fs.unlinkSync(path.join(startedDir(rules, k), t + '.bekliyor')); } catch (_) { } return false; }
+    if (awaited && String(status[awaited] || '').includes('✓')) { try { fs.unlinkSync(path.join(startedDir(rules, k), t + H.STATE_FILES.waitingExt)); } catch (_) { } return false; }
     return true;
   });
   r.ready = r.ready.filter(t => !waiting.includes(t));

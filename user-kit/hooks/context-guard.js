@@ -136,7 +136,7 @@ function evaluate(input, rules) {
       const ok = FINISH_TOOLS.has(tool) ||
         ((tool === 'Bash' || tool === 'PowerShell') && shellAllowedAtCap(ti.command, s.allowed));
       if (!ok && isHelper) {
-        errors.push('Yardimci baglam siniri asildi (' + Math.round(ctx / 1000) + 'k > ' + Math.round(cap / 1000) + 'k belirtec): yeni is yok. Yarim adimi kaydet (commit/push), is listesini ve ilerleme notunu guncelle, durma kaydini neden "dolu" ile yaz ve BITIR; ana oturum yeni yardimci acar. Serbest: Write, Edit, ' + s.allowed.join('/') + ' komutlari');
+        errors.push('Yardimci baglam siniri asildi (' + Math.round(ctx / 1000) + 'k > ' + Math.round(cap / 1000) + 'k belirtec): yeni is yok. Yarim adimi kaydet (commit/push), is listesini ve ilerleme notunu guncelle, durma kaydini reason "full" ile yaz ve BITIR; ana oturum yeni yardimci acar. Serbest: Write, Edit, ' + s.allowed.join('/') + ' komutlari');
       } else if (!ok) {
         errors.push('Alt ajan baglam siniri asildi (' + Math.round(ctx / 1000) + 'k > ' + Math.round(cap / 1000) + 'k belirtec): yeni okuma/arastirma yok. Yaptigin isi kaydet (commit/push/PR), kalan isleri ve kaldigin yeri devir notuna yaz, donus raporunda "BOLUNDU — devam gerekiyor" de ve BITIR; yonetici kalan isi yeni ajanla surdurur. Serbest: Write, Edit, ' + s.allowed.join('/') + ' komutlari');
       }
