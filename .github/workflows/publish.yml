@@ -28,6 +28,6 @@ jobs:
     name: Publish artifacts
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # SETUP.md §4: registry login / auth adimlarini buraya ekleyin.
       - run: bash .github/ci-run.sh PUBLISH_CMD "Publish"
