@@ -51,7 +51,7 @@ Talimat yazılıp gösterilince, sırayla:
 3. **Ajanı aç:** `Agent` aracı, `subagent_type: "general-purpose"`.
    - **Asla `fork` değil** — fork sohbeti miras alır, bağımsızlık biter.
    - Güçlü model (`model: "opus"`) ve `effort: "high"` **birlikte** verilir (kullanıcı düzeyi CLAUDE.md > "Alt ajan modeli ve effort"; kullanıcı başka bir değer derse o geçer). Kitin bekçisi doğrulama etiketli ajanı model ya da effort uymuyorsa engeller; engellenirse kurala uygun değerlerle yeniden çağrılır.
-   - İstisna: proje kitin ayar dosyasında hafif doğrulama düzenine alınmışsa yüksek risk dışı task'ın doğrulaması `[dogrulama-orta]` / `[yeniden-dogrulama-orta]` ile güçlü model + `medium` koşar. Yüksek riskli (para, güvenlik) task ve emin olunmayan her durum yine `high`; bekçi yüksek riskli task'ta orta effort'u engeller. Kapsam ve talimat effort'la değişmez.
+   - İstisna: yardımcı düzeni açık projede yüksek risk dışı task'ın doğrulaması `[dogrulama-orta]` / `[yeniden-dogrulama-orta]` ile güçlü model + `medium` koşar. Yüksek riskli (para, güvenlik) task ve emin olunmayan her durum yine `high`. Bekçinin yüksek riskli task'ta orta effort engeli yalnız projesi kitin ayar dosyasında `parallelTasks.projects` listesinde olan projede çalışır; öteki projede kural yazılıdır (`INSTRUCTIONS.md` "Doğrulama döngüsü"), bekçi zorlamaz. Kapsam ve talimat effort'la değişmez.
    - Görev metni (`prompt`) **tek satırdır, başka hiçbir şey yoktur**:
 
      ```
