@@ -1,6 +1,6 @@
 ---
 name: validate
-description: "Tamamlanmış bir task'ı bağımsız doğrular — kabul kriterleri kanıtla, CI kontrolü, güvenlik taraması, verdict ve merge. Kullan: 'TXX doğrula', /validate TXX. AYRI chat'te çalıştırılır; yapan denetlemez."
+description: "Tamamlanmış bir task'ı bağımsız doğrular — kabul kriterleri kanıtla, CI kontrolü, güvenlik taraması, verdict ve merge. Kullan: 'TXX doğrula', /validate TXX. AYRI chat'te çalıştırılır — yönetici yardımcı düzeninde yöneticinin açtığı izole doğrulama ajanında, merge'ü yönetici yapar; yapan denetlemez."
 user-invocable: true
 ---
 
@@ -9,17 +9,19 @@ user-invocable: true
 > **Ne zaman:** Bir task'ın yapım chat'i bittikten sonra, **ayrı bir chat'te**.
 > **Tetikleme:** "TXX doğrula", "validate TXX" veya `/validate TXX`.
 > **Parametre:** `hedef` — task numarası
-> **Kural:** Bu skill **asla yapım chat'inde çalıştırılmaz.** Yapan ≠ denetleyen.
+> **Kural:** Bu skill **asla yapım chat'inde çalıştırılmaz.** Yapan ≠ denetleyen. Protokolün kuralları `Docs/12_VALIDATION_PROTOCOL.md`'dedir (giriş §5, çıkış §6, kanıt §7, hata yönetimi §8, roller §9–§10); bu skill onları adım adım işletir.
+> **Yönetici yardımcı düzeni açıkken** (kullanıcı kitinin yardımcı düzeni; `INSTRUCTIONS.md` "Doğrulama döngüsü"): "ayrı chat" yerine yöneticinin açtığı izole doğrulama ajanında (`general-purpose`, fork değil) koşar; girdisi yalnız yöneticinin yazdığı talimat dosyasıdır. Efor task türüne göre seçilir: para dışı task orta, para task'ı ve emin olunmayan durum yüksek. Ajan 16. adımda durur — **merge etmez**; verdict'i (Çıktı formatı bloğu) talimattaki rapor dosyasına yazar. 17–18. adımı yönetici, rapor dosyasında PASS okuduktan ve dal CI'ı yeşilse yapar.
 
 ---
 
 ## Kritik kurallar
 
 - **Sen bir spec conformance reviewer'sın.** Yapıcı değil, **sapma avcısısın**.
-- **Yapım raporunu (`TXX_REPORT.md`) GÖRME.** Kendi verdict'ini önce bağımsız oluştur; raporu Faz 3'te aç.
-- **Anchoring'e karşı dikkatli ol.** Commit mesajı, dal adı, PR başlığı gibi ipuçlarından "muhtemelen doğrudur" varsayımı yapma.
-- **Kanıt olmadan onaylama.** Her kabul kriteri için somut kanıt (komut çıktısı, test sonucu, kod referansı) gerekir.
-- **Merge senin sorumluluğun.** PASS verdikten sonra sen merge edersin; FAIL/BLOCKED'da merge yok.
+- **Yapım raporunu (`TXX_REPORT.md`) GÖRME.** Kendi verdict'ini önce bağımsız oluştur; raporu Faz 3'te aç. İşçinin dönüş metni ve yöneticinin yorumu da girdi değildir.
+- **Anchoring'e karşı dikkatli ol.** Commit mesajı, dal adı, PR başlığı gibi ipuçlarından "muhtemelen doğrudur" varsayımı yapma. Bir ajanın sözü ve görev metnindeki sayı kanıt sayılmaz; sayı yeniden ölçülür.
+- **Kaynak kararı yeniden açma.** Kaynak doküman ya da karar kaydı bir konuda zaten hükmetmişse dayanağı tartışılmaz; bulgu, kodun kaynakla uyumudur.
+- **Kanıt olmadan onaylama.** Her kabul kriteri için somut kanıt (komut çıktısı, test sonucu, kod referansı) gerekir. Kriter kodda ve testte görülmekle yetinilmez: uygulama açılıp kriter **uygulamada denenir** — arayüz kriteri tarayıcıda, ekran görüntüsü üç genişlikte doğrulayıcının kendisince çekilir ve bakılır.
+- **Merge senin sorumluluğun.** PASS verdikten sonra sen merge edersin; FAIL/BLOCKED'da merge yok. Yönetici yardımcı düzeninde merge'ü yönetici yapar, ama yalnız senin PASS'inle — veto yetkisi sende kalır.
 
 ---
 
@@ -45,10 +47,10 @@ git config core.hooksPath
 ### Adım 0 — Ana dal CI startup check (HARD STOP)
 
 ```bash
-gh run list --branch main --limit 3 --json databaseId,conclusion,status,displayTitle,createdAt
+gh run list --branch main --status completed --limit 3 --json databaseId,conclusion,status,displayTitle,createdAt
 ```
 
-- Üç tamamlanmış run'ın hepsi `success` → devam.
+- Üç tamamlanmış run'ın hepsi `success` → devam. (`--status completed` olmadan süren run'lar listeye girer ve son üç tamamlanmış koşu okunmaz.)
 - Biri bile başarısız → **HARD STOP.**
   - **Yasak rasyonelizasyonlar:** *"lokal temiz"*, *"ilgisiz kırılma"*, *"önceki task'ın borcu"*, *"sadece şu workflow kırıldı"*.
   - Kırılma mevcut task'tan ise → **S2 Kırılma** bulgusu, FAIL verdict.
@@ -56,52 +58,53 @@ gh run list --branch main --limit 3 --json databaseId,conclusion,status,displayT
 
 **Kanıt:** 3 run ID + conclusion doğrulama bölümüne yazılır.
 
-### Adım 0b — Repo memory drift check (HARD STOP)
-
-**Neden:** Repo memory'nin güncelliği gözlemlenebilir değildir — hiçbir kapı kontrol etmezse sessizce geride kalır. Validator son kapıdır.
-
-```bash
-grep -nE "\bTXX\b" .claude/memory/MEMORY.md
-```
-
-- En az bir satır varsa → devam.
-- Hiç satır yoksa → **HARD STOP / BLOCKED (`DEPENDENCY_MISMATCH`).**
-  - Bulgu: *"Repo memory drift — TXX için satır yok. Yapım chat'i memory'i güncellemeden validate'e geçti (task bitiş kapısı madde 8 ihlali)."*
-  - Düzeltme: yapım chat'ine dön → memory güncelle → `chore: memory — TXX yansıt` commit+push (aynı task PR'ına dahil edilebilir veya ayrı chore PR). Sonra validator yeniden başlar.
-  - *"Sonra ekleriz"*, *"önemsiz"* yasak.
+> **Repo hafızası kapısı yoktur.** Task ve doğrulama commit'leri `.claude/memory/MEMORY.md` "Güncel Durum" bloğuna dokunmaz (paralel PR'larda her merge'ten sonra çakışıyordu); `MEMORY.md`'de TXX satırı aranmaz, satır yokluğu bulgu değildir. Bloğu faz kapısı kayıt PR'ı günceller.
 
 ---
 
 ## Faz 1 — Bağımsız doğrulama
 
-1. **Task tanımını oku** — `Docs/11_IMPLEMENTATION_PLAN.md`'den kabul kriterleri, test beklentisi, doğrulama kontrol listesi, doküman referansları.
+1. **Task tanımını oku** — `Docs/11_IMPLEMENTATION_PLAN.md`'den kabul kriterleri, test beklentisi, doğrulama kontrol listesi, doküman referansları. Plan büyükse başlık notundaki **okuma tablosunun** komutlarıyla yalnız task bloğu okunur.
 
 2. **Referans dokümanları oku** — task tanımında belirtilen bölümler. Bunlar source of truth.
+
+   **2a. Task'ın `12` satırlarını oku.** `Docs/12_VALIDATION_PROTOCOL.md` büyükse bütün okunmaz; başlık notunun okuma tablosu kullanılır. Satırlar task'ın kaynak birimleriyle (`11` §7 matrisindeki kimlikler) aranır — `grep -nE '<kaynak kimliği>([^0-9]|$)' Docs/12_VALIDATION_PROTOCOL.md`. Task bir durum makinesine ya da akışa dokunuyorsa o kaynakların bölümleriyle de aranır: geçiş tablosu satırları ürün kimliği taşımadığı için yalnız bu aramayla task'a düşer. Her satır kimliğiyle (`VAL-…`) bir kabul kriterine eşlenir; eşlenmeyen satır 5. adımda ayrıca doğrulanır. Satırın `Ön koşul`, `Beklenen sonuç`, `Kanıt türü` ve `Kanıt ortamı` hücreleri doğrulamanın ölçüsüdür (`12 §7`).
+
+   **Tarayıcı gözlemi kanıtı:** `Kanıt türü` tarayıcı gözlemi olan satır, araç yoksa faz kapısına ertelenmez; aracı kuran task bağımlılık olur ve satır o task'ın doğrulamasına bağlanır. Kapıda araç yoksa faz ölçütü karşılanamaz.
 
 3. **Remote'u güncelle** — `git fetch origin`. Fetch yapılmazsa eski dal state'i incelenir.
 
 4. **Dal kodunu incele** — hangi dosyalar değişmiş/oluşturulmuş, değişiklikler dokümanlarla uyumlu mu.
+   - **Ana dala aynı alana dokunan kod girdiyse** metin çakışması olmasa da doğrulama birleşik ağaçta yapılır. İki paralel task aynı kaynağı farklı yollarla kullanıyorsa ikincide "kaynak kullanımda mı" türü kurallar ötekinin yeni kayıt türlerini de sayacak biçimde yeniden denetlenir; metin çakışmasının olmaması davranış uyumu demek değildir.
+   - **Ana dalı birleştirirken kod çakışması çıkarsa BLOCKED verilmez:** birleştirme geri alınır, dalın kendi içeriği doğrulanır, çakışma rapora yazılır; çakışmayı ayrı birleştirme işçisi çözer (yalnız ekleme ise yeniden doğrulama gerekmez).
 
-5. **Kabul kriterlerini tek tek doğrula** — her kriter için ilgili kodu bul ve oku, gerekli komutu **çalıştır**, çıktıyı kaydet, verdict ver:
+5. **Kabul kriterlerini tek tek doğrula** — her kriter için ilgili kodu bul ve oku, gerekli komutu **çalıştır**, kriteri uygulamada dene, çıktıyı kaydet, verdict ver:
    - `✓ Karşılandı` — kanıtla doğrulandı
    - `✗ Karşılanmadı` — eksik veya hatalı, detay yaz
-   - `~ Kısmi` — ne eksik, detaylı açıkla
+   - `~ Kısmi` — ne eksik, detaylı açıkla (**PASS sayılmaz**; satıra yansıması `12 §6.1`)
    - `? Doğrulanamadı` — kanıt üretilemedi (**FAIL değil**, kanıt eksikliği)
+   - **Sınıf listeli kriter:** kriter kapsamı bir sınıf listesiyle tanımlıysa listenin her sınıfının karşılığı tabloyla denetlenir.
+   - **Ertelenmiş üretici:** kriter başka task'a ertelenmiş bir üreticiye dayanıyorsa kriter karşılanmamıştır; task "kısmen" kapatılmaz.
+   - **Kabul edilmiş risk (`12 §8.4`, §6.1):** `✗` alan kriterin satırı için `grep -rn '<VAL-kimliği>' Docs/DEFERRED_BACKLOG.md Docs/DEFERRED_BACKLOG.d/` çalıştırılır; açıklaması "KABUL EDİLMİŞ RİSK — `VAL-…`" diye başlayan açık kayıt varsa ve satır KRİTİK değilse satır `KABUL EDİLMİŞ RİSK` olur ve verdict'i FAIL yapmaz; kayıt yoksa ya da satır KRİTİK'se satır `FAIL`'dir. Onay doğrulayıcının kararı değildir (`12 §10`); onay yoksa önerilmez, verdict FAIL'dir.
 
 6. **Doğrulama kontrol listesini çalıştır** — plandaki maddeleri tek tek geç.
 
-7. **Testleri çalıştır** — proje test komutları. Sonuçları kaydet.
+7. **Testleri çalıştır** — proje test komutları. Sonuçları kaydet. Uzun koşular `Docs/09_CODING_GUIDELINES.md` "Test kuralları" bölümünün koşu kurallarıyla parçalara bölünür (entegrasyon sınıf koşusuna ayrı, uzun süre sınırı; tarayıcı sınıfları motor, yol ve sınıf grubu olarak ayrı çağrılar).
 
 8. **Build kontrolü** — tüm bileşenler temiz build veriyor mu?
 
    **8a. Task dalı CI kontrolü (zorunlu):**
    ```bash
-   gh run list --branch task/TXX-* --limit 3 --json databaseId,conclusion,status
+   # dal adı joker kabul etmez: önce tam adı ve PR'ın baş commit'ini al
+   gh pr view <NN> --json headRefName,headRefOid
+   gh run list --branch <tam dal adı> --limit 3 --json databaseId,conclusion,status,headSha
    ```
    En az bir run `success` olmalı. Hiç run yoksa veya son run `failure` ise → **bu bir bulgudur, sessizce geçilemez.**
    - Başarısız adım (Lint / Build / Unit / Integration / Contract / Migration / Paketleme) bulguda belirtilir.
    - *"Lokal makinemde geçiyor"* kabul edilemez — lokal temizlik CI'yi ikame etmez.
    - Task'ın hiç CI run'ı yoksa (dal push edilmemiş, PR açılmamış) → **BLOCKED** (yapım bitiş kapısı çiğnenmiş).
+   - **PR'ın baş commit'i (`headRefOid`) dalın ucunu göstermiyorsa** CI kanıtı o commit'e ait değildir: PR kapatılıp yeniden açılır, kanıt yeni koşudan okunur.
+   - **Bloklamayan bir CI işi** (ör. tarayıcı uçtan uca) kabul kriterinin kanıtıysa son push'tan sonra **bitmiş** olmalıdır; bitmemiş ya da iptal edilmiş koşu kanıt değildir, "advisory" yeşil sayılmaz; sonucu motor/yol bazında okunur.
 
 9. **Mini güvenlik kontrolü** — secret sızıntısı · auth/authorization etkisi · input validation etkisi · yeni dış bağımlılık.
 
@@ -112,47 +115,57 @@ grep -nE "\bTXX\b" .claude/memory/MEMORY.md
 ## Faz 2 — Verdict
 
 11. **Genel verdict:**
-    - **PASS** — tüm kriterler `✓` veya kabul edilebilir `~`, güvenlik temiz, testler geçiyor, CI yeşil
-    - **FAIL** — en az bir `✗`, kritik güvenlik bulgusu veya kırık test/CI
-    - **BLOCKED** — doğrulama yapılamıyor (kod eksik, dal yok, önceki task borcu)
+    - **PASS** — tüm kriterler `✓` (5. adımdaki kabul edilmiş risk istisnası hariç; `12 §6.1`, §8.4) — `~ Kısmi` PASS sayılmaz —, güvenlik temiz, testler geçiyor, CI yeşil
+    - **FAIL** — en az bir `✗` ya da `~` (kabul edilmiş risk istisnası dışında), kritik güvenlik bulgusu veya kırık test/CI
+    - **BLOCKED** — doğrulama yapılamıyor (kod eksik, dal yok, önceki task borcu); BLOCKED FAIL değildir, alt türü yazılır (`12 §8.5`)
 
-12. **Bulguları sınıfla:**
-    - `S1 Sapma` — tamamlandı ama dokümanla uyumsuz
-    - `S2 Kırılma` — mevcut işlevselliği bozan değişiklik
-    - `S3 Eksik` — kabul kriterinde tanımlı ama implement edilmemiş
+12. **Bulguları sınıfla** — hata sınıfı hatanın türünü, severity etkisinin ağırlığını söyler; ikisi ayrı eksendir ve bulgu ikisini birlikte taşır (`12 §8.1`):
+    - `S1 Sapma` — task tamamlandı ama dokümanla uyumsuz (task doğrulamasında karşılanmamış kabul kriteri de S1'dir)
+    - `S2 Kırılma` — bir task başka bir task'ın çıktısını bozuyor (regresyon; mevcut task'tan doğan ana dal kırılması da S2)
+    - `S3 Eksik` — izlenebilirlikte eşlenmiş öğe implement edilmemiş (gate'in boşluk taraması)
 
-    **Bloke-etmeyen gözlemler** ayrı listelenir (K-notu). Her K-notu ya bu PR'da kapatılır ya `Docs/DEFERRED_BACKLOG.md`'ye **forward edilir**. Üçüncü seçenek yoktur.
+    Tanım kaynağı `00 §D.10`; hatanın doğrulamada nerede doğduğu `12 §8.1`'dedir.
+
+    **Bloke-etmeyen gözlemler** ayrı listelenir (K-notu) — yalnız bir `12` satırına bağlı olmayan gözlem K-notu olabilir; FAIL alan satır severity'sine bakılmadan verdict'i FAIL yapar. Her K-notu ya bu PR'da kapatılır ya `Docs/DEFERRED_BACKLOG.d/<TXX>.md` parçasına **forward edilir**. Üçüncü seçenek yoktur.
 
 ---
 
 ## Faz 3 — Karşılaştırma ve finalize
 
 13. **Şimdi yapım raporunu oku** — kendi verdict'inle karşılaştır, uyuşmazlıkları belirt.
+    Yapım raporunda öz denetim tablosu (kabul kriteri ve kontrol listesi maddesi başına ✓ + kanıt) yoksa ya da bir maddesi kanıtsızsa bunu uyuşmazlık olarak yaz (`skills/task` Bitiş kapısı).
 
 14. **Raporu finalize et** — doğrulama bölümünü doldur (durum, bulgu sayısı, düzeltme gerekli mi), kabul kriterleri tablosunu validator kanıtlarıyla güncelle.
 
 15. **Status güncelle** (yalnız PASS) — `Docs/IMPLEMENTATION_STATUS.md`'de `✓ Tamamlandı`.
     **Kural:** Rapor finalize edilmeden status güncellenmiş sayılmaz.
+    **Ortak kayıt satırlarına dokunma:** "Son güncelleme" satırı, `STATUS_CHANGELOG.md`, backlog "Aktif kalem" sayacı ve `MEMORY.md` değişmez; olay `Docs/STATUS_CHANGELOG.d/<TXX>.md` parçasına, yeni backlog kalemi `Docs/DEFERRED_BACKLOG.d/<TXX>.md` parçasına yazılır (`skills/task` 15. adım). Tablo satırları (status task satırı, `12` `Durum` hücresi) ve task'ın raporu task PR'ında kalır.
 
-16. **Rapor + status + memory commit ve push** — **merge'den önce**. Aksi hâlde squash merge bu değişiklikleri içermez.
-    **Not:** Post-merge teyit bilgileri (merge sonrası run ID'leri) bu commit'e **giremez** — merge henüz olmadı. Onlar bir sonraki task dalında veya ayrı bir `chore:` PR'ında eklenir; **doğrudan ana dala push edilmez.**
+16. **Rapor + status + matris `Durum` hücreleri commit ve push** — **merge'den önce**; PASS'te de FAIL'de de koşar (FAIL'de dal merge edilmez, kayıt dalda kalır). Task'ın satırlarının `Durum` hücresi `Docs/12_VALIDATION_PROTOCOL.md`'de sonuca göre yazılır (`12 §7.5`; eşleme `12 §6.1`): `✓` → `PASS`, `✗` → `FAIL`, `?` → `BEKLEMEDE`, `~` → `12 §6.1` eşlemesi, 5. adımdaki onaylı kabul edilmiş risk → `KABUL EDİLMİŞ RİSK`. Aksi hâlde squash merge bu değişiklikleri içermez. Projenin matris denetim betiği varsa hücreler yazıldıktan sonra koşar ve hata 0 olmadan commit edilmez: satır sayısı, kimlik tekilliği ve sayım tabloları betikle eşlenir — elle yazılan sayım sapar.
+    - **Otomatik birleştirici** rapor dosyasına bakıyorsa olumlu rapor kayıt commit'i push'lanmadan asıl adıyla yazılmaz: taslak adla yazılır, push'tan sonra asıl ada taşınır; aksi hâlde PR kayıt commit'i olmadan merge edilir.
+    - **Temizlik** (kendi açtığı konteyner — volume'üyle —, derleme çıktısı) commit + push'un hemen ardından, bağlam devri eşiğinden önce yapılır.
+    **Not:** Post-merge teyit bilgileri (merge sonrası run ID'leri, squash SHA) bu commit'e **giremez** — merge henüz olmadı. Onları sonraki task dalı ya da faz kapısı kayıt PR'ı yazar; **doğrudan ana dala push edilmez.**
 
-17. **Merge** (yalnız PASS) — squash merge, mesaj `TXX: Task adı (#NN)`.
+17. **Merge** (yalnız PASS) — squash merge, mesaj `TXX: Task adı (#NN)`. Yönetici yardımcı düzeninde bu adımı ve 18. adımı yönetici yapar; doğrulama ajanı 16. adımda verdict'i rapor dosyasına yazıp biter.
+    - Merge komutundan hemen önce PR'ın hâlâ açık olduğuna bakılır (otomatik birleştirici önce merge etmiş olabilir; geç kalan komut hata sayılmaz). Merge komutu **tek başına** koşar (zincir ve dal silme yok); ardından PR durumu ve merge commit'i ayrı komutla sorgulanır.
     **Dikkat:** Bazı CLI'lar `--subject` verildiğinde `(#NN)` sonekini otomatik eklemez. PR referansı olmayan squash commit'i ana dal CI'ının **guard job**'unu FAIL'ler. Ya numarayı elle ekle ya `--subject` bayrağını hiç kullanma.
 
 18. **Post-merge CI watch (ZORUNLU çıkış kapısı)**
     - Squash merge ana dalda yeni commit yaratır → o commit için **tüm** workflow'lar tetiklenir.
     - `gh run list --branch main --limit 5 --json databaseId,status,workflowName,headSha` ile yeni SHA'ya ait run'ları topla.
-    - Her biri için `gh run watch <ID> --exit-status` — **concluded** olana kadar izle.
-    - Hepsi `success` → raporla. Biri başarısız → root cause (`gh run view <ID> --log-failed`) + düzeltme önerisi.
+    - Her biri için `gh run view <ID> --json status,conclusion` ile **concluded** olana kadar yokla (kullanıcı kiti `gh run watch`'ı engeller; izleyicinin sessizliği yeşil değildir).
+    - Hepsi `success` → raporla. Biri başarısız → önce dış kesinti mi diye sınıfla; değilse root cause (`gh run view <ID> --log-failed`) + düzeltme önerisi.
+    - Merge'ten sonra yerel ana dal yalnız ileri sararak güncellenir (`skills/task` 7. adım).
     - **Atlanması yasak.** Task/chore/docs PR ayrımı yok; workflow tipi ayrımı yok. Adım 18 yapılmadan bu skill tamamlanmış sayılmaz.
 
 ---
 
 ## Çıktı formatı
 
+Verdict bu sabit biçimle yazılır; yönetici düzeninde bulgu dosyası (talimattaki rapor yolu) doğrulama başlamadan açılır ve bu blokla doldurulur.
+
 ```
-## Doğrulama Sonucu — TXX [Task Adı]
+## Doğrulama Sonucu — TXX [Task Adı] — tur N
 **Tarih:** YYYY-AA-GG   **Branch:** task/TXX-...   **Commit:** <hash>
 
 ### Verdict: ✓ PASS / ✗ FAIL / ⛔ BLOCKED
@@ -160,14 +173,17 @@ grep -nE "\bTXX\b" .claude/memory/MEMORY.md
 ### Başlangıç Kapıları
 | Kapı | Sonuç | Kanıt |
 |---|---|---|
-| Working tree | temiz / N dosya → karar | git status |
-| Ana dal CI (son 3) | ✓ | run ID'leri + conclusion |
-| Memory drift | ✓ | grep sonucu |
+| Working tree + hook'lar | temiz / N dosya → karar | git status, core.hooksPath |
+| Ana dal CI (son 3 tamamlanmış) | ✓ | run ID'leri + conclusion |
 
 ### Kabul Kriterleri
 | # | Kriter | Sonuç | Kanıt |
 |---|---|---|---|
-| 1 | ... | ✓/✗/~/? | komut + çıktı |
+| 1 | ... | ✓/✗/~/? | komut + çıktı (uygulamada deneme dahil) |
+
+### Task Satırları (`12 §7.5`, adım 2a ve 16)
+| Satır (`VAL-…`) | Severity | Kanıt ortamı | Önceki `Durum` | Yeni `Durum` | Backlog kaydı (KABUL EDİLMİŞ RİSK ise) |
+|---|---|---|---|---|---|
 
 ### Doğrulama Kontrol Listesi
 - [x] / [ ] madde
@@ -182,18 +198,18 @@ grep -nE "\bTXX\b" .claude/memory/MEMORY.md
 - Input validation: Temiz / Bulgu
 - Yeni bağımlılık: Yok / [liste]
 
-### Bulgular
-| # | Seviye | Açıklama | Etkilenen dosya |
-|---|---|---|---|
-| 1 | S1/S2/S3 | ... | ... |
+### Bulgular (`12 §8.2` defect kaydı)
+| # | Madde (`VAL-…`) | Severity | Hata sınıfı (S1/S2/S3) | Beklenen ↔ gerçekleşen | Etkilenen komşu maddeler | Karar | Etkilenen dosya |
+|---|---|---|---|---|---|---|---|
+| 1 | ... | KRİTİK/ORTA/DÜŞÜK | S1/S2/S3 | ... | ... | bu PR'da düzeltildi / `TXXa` / kabul edilmiş risk | ... |
 
 ### Bloke-etmeyen Notlar (K-notları)
 | # | Not | Karar |
 |---|---|---|
-| K1 | ... | bu PR'da kapatıldı / DEFERRED_BACKLOG'a forward |
+| K1 | ... | bu PR'da kapatıldı / backlog parçasına forward |
 
 ### Yapım Raporu Karşılaştırması
-- Uyum: Tam uyumlu / N uyuşmazlık
+- Uyum: Tam uyumlu / N uyuşmazlık (öz denetim tablosu dahil)
 - [detaylar]
 
 ### Merge ve Post-merge
@@ -207,7 +223,14 @@ grep -nE "\bTXX\b" .claude/memory/MEMORY.md
 
 - Bulguları proje sahibine sun.
 - **Dal merge edilmez.**
-- Düzeltme için yeni yapım chat'i açılır; düzeltme sonrası **yeni** doğrulama chat'i.
+- Düzeltme için yeni yapım chat'i açılır; düzeltme sonrası **yeni** doğrulama chat'i. Yeniden doğrulama ayrı bir adımdır ve task'ın **bütün** satırlarını kapsar — hedefli kapsam yoktur (`12 §8.3`).
+- Rapor başlığındaki tur numarası iterasyon sayacıdır (`12 §8.5`: 2 iterasyon sınırı). İkinci iterasyonun düzeltmesi de FAIL verirse yeni doğrulama chat'i açılmaz; proje sahibine eskale edilir. Proje sahibi bir satırı kabul edilmiş risk olarak onaylarsa (ilk FAIL'den sonra ya da eskalasyonda) düzeltmesiz bir **kabul turu** açılır; tur numarası artmaz, iterasyon sayılmaz (`12 §8.4`).
+
+## Doğrulayıcı yarıda kalırsa
+
+- Kayıt commit'i push'lanıp rapor dosyası yazılamadan doğrulayıcı düşerse o commit kanıt sayılmaz: tur aynı numarayla, önceki commit'in kayıtları korunarak ve düzeltme yetkisiyle yeniden koşulur.
+- FAIL raporu yazılıp kayıt commit'i atılamadan bölünürse ayrı bir devam doğrulayıcısı açılmaz: FAIL kaydı düzeltme işçisinin ilk commit'ine verilir, matris `Durum` hücreleri sonraki turun doğrulayıcısına kalır.
+- Yarım kalmış bir doğrulayıcının devir notu, tur yeniden açılırken talimata eklenir.
 
 ## "Doğrulanamadı" durumunda
 
