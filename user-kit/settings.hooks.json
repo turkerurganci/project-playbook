@@ -1,0 +1,80 @@
+{
+  "hooks": {
+    "SubagentStop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node \"{{HOOKS_DIR}}/helper-stop-guard.js\"", "timeout": 60 }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Agent",
+        "hooks": [
+          { "type": "command", "command": "node \"{{HOOKS_DIR}}/subagent-model-guard.js\"", "timeout": 15, "onFailure": "block" }
+        ]
+      },
+      {
+        "matcher": "SendMessage",
+        "hooks": [
+          { "type": "command", "command": "node \"{{HOOKS_DIR}}/sendmessage-guard.js\"", "timeout": 15, "onFailure": "block" }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell|Monitor",
+        "hooks": [
+          { "type": "command", "command": "node \"{{HOOKS_DIR}}/command-guard.js\"", "timeout": 15, "onFailure": "block" }
+        ]
+      },
+      {
+        "matcher": "Agent|Bash|PowerShell|Monitor|Write|Edit|NotebookEdit",
+        "hooks": [
+          { "type": "command", "command": "node \"{{HOOKS_DIR}}/helper-guard.js\"", "timeout": 15 }
+        ]
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          { "type": "command", "command": "node \"{{HOOKS_DIR}}/context-guard.js\"", "timeout": 15 }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Agent",
+        "hooks": [
+          { "type": "command", "command": "node \"{{HOOKS_DIR}}/parallel-watch.js\"", "timeout": 60 }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|NotebookEdit",
+        "hooks": [
+          { "type": "command", "command": "node \"{{HOOKS_DIR}}/cr-guard.js\"", "timeout": 15 },
+          { "type": "command", "command": "node \"{{HOOKS_DIR}}/playbook-candidate-guard.js\"", "timeout": 15 }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          { "type": "command", "command": "node \"{{HOOKS_DIR}}/merge-audit.js\"", "timeout": 15 }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          { "type": "command", "command": "node \"{{HOOKS_DIR}}/merge-audit.js\"", "timeout": 15 }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          { "type": "command", "command": "node \"{{HOOKS_DIR}}/session-rules-reminder.js\"", "timeout": 15 }
+        ]
+      }
+    ]
+  }
+}
