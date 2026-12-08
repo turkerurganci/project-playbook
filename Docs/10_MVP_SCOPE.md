@@ -4,6 +4,9 @@
 
 > **Aşama:** 1 — Product Discovery · **Rol:** Product Manager
 > **Bu doküman doğrulama kapsamını da belirler:** `12_VALIDATION_PROTOCOL.md` buraya **birebir** hizalanır. MVP'de olmayan bir özellik doğrulama kriteri olamaz; MVP'de olan bir özellik doğrulama kapsamından çıkarılamaz.
+> **Kural ayrıntısı burada yaşamaz:** kapsam satırı kurala `02`'deki bölüm numarasıyla işaret eder, kuralı kopyalamaz.
+> **Açık kararlar:** bu doküman açık karar bölümü taşımaz — açık detay `PRODUCT_DISCOVERY_STATUS.md` §4'te gözlemlenebilir bir kapıyla kalır; sonraki dokümana bırakılan talimat o dokümanın park bloğuna yazılır.
+> **Kimlikler:** her tablo kendi kimlik ailesini taşır (ör. kapsam `KP-n`, kapsam dışı `KD-n`, kısıt `SK-n`, yol haritası `YH-n`); aileler başka dokümanların kimlikleriyle çakışmayacak biçimde betikle taranarak seçilir. Sonraki dokümanlar bu kimliklere atıf yapar.
 
 ---
 

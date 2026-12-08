@@ -13,7 +13,17 @@
 - **Normal akış + hata akışları:** Önce "her şey yolunda", sonra *"ne ters gidebilir?"* ile hata ve alternatif akışlar. **Hata akışları happy path kadar önemlidir.**
 - **Durum makinesi mantığı:** Her adım bir durumdan diğerine geçiştir. Durum isimleri `02 §5` ile birebir aynı.
 - **Bildirim entegrasyonu:** Her adımda *"burada kime bildirim gider?"* sorulur; tetikleyiciler akışa gömülür ve §7'de özetlenir.
-- **Narrative gerektiren senaryolar:** Bazı edge case'ler if/then ile anlatılamaz — uçtan uca anlatım gerektirir. Onları ayrı bölümde yaz.
+- **Narrative gerektiren senaryolar:** Bazı edge case'ler if/then ile anlatılamaz — uçtan uca anlatım gerektirir. Onları §2'nin son alt bölümünde ("Uçtan uca anlatılar") yaz.
+- **Yazım konvansiyonları önce:** satır kimliği (akış adımı ve hata satırı numarası), atıf biçimi (önsüz `§`'in hangi dokümanı gösterdiği), aktör listesi ve bölüm haritası bu bölümde ayrıntıdan önce sabitlenir; yazım birden çok oturuma bölünürse harita ilk oturumda sabitlenir.
+- **Kural ayrıntısı burada yaşamaz:** akış kuralı `02`'den türetir ve ona bölüm numarasıyla işaret eder; yeni kural koymaz. Akış yazılırken bulunan kural boşluğu bir karar satırıdır ve `02`'ye geri beslenir (§11).
+- **Açık kararlar:** bu doküman açık karar bölümü taşımaz — açık detay `PRODUCT_DISCOVERY_STATUS.md` §4'te gözlemlenebilir bir kapıyla kalır; sonraki dokümana bırakılan talimat o dokümanın park bloğuna yazılır.
+
+### Önceki aşamalardan park edilen girdiler
+
+> Önceki aşamaların bu dokümana bıraktığı talimatlar, kaynak karar numaralarıyla (`checklists/document-stage.md` §3). Satır talimat yazar, karar yazmaz; etiketi aralık değil karar listesidir.
+
+| Kaynak kararlar | Talimat | Karşılandığı yer |
+|---|---|---|
 
 ---
 
@@ -28,6 +38,9 @@
 
 ### 2.x <Aktör> — <Akış adı>
 > **Ne yazılır:** Adım adım. Her adımda: kullanıcı ne yapar · sistem ne kontrol eder · durum ne olur · kime bildirim gider.
+
+### 2.N Uçtan uca anlatılar
+> **Ne yazılır:** if/then ile anlatılamayan senaryolar (birden çok aktör, uzun zaman aralığı, iç içe istisna) — başlangıçtan sonuca tek anlatı; her adım ilgili akış satırına işaret eder.
 
 ## 3. Hata akışları
 
@@ -60,12 +73,12 @@
 
 > **Ne yazılır:** Platform bakımı, dış servis kesintisi, bakım modu. Kesinti sırasında sürelerin dondurulması, kullanıcı bilgilendirmesi ve normale dönüş adımları.
 
-## 11. `02`'ye geri besleme
+## 11. Üst dokümanlara geri besleme
 
-> **Ne yazılır:** Akışlar yazılırken fark edilen gereksinim boşlukları ve `02`'de yapılan düzeltmeler.
+> **Ne yazılır:** Akışlar yazılırken fark edilen gereksinim boşlukları ve üst dokümanlarda (`02`, `10`, `01`) yapılan düzeltmeler. Her satır bir karar satırına bağlıdır; düzeltme üst dokümana aynı PR'da sürüm artışıyla yazılır, üst dokümanın ✓ durumu korunur. Her geri beslemenin terim taraması (terimler, eşleşme sayısı, elenenler ve gerekçesi) tablonun altında paragraf olarak durur (`checklists/document-stage.md` §3).
 
-| # | Bulgu | `02`'de yapılan değişiklik |
-|---|---|---|
+| # | Karar | Bulgu | Üst dokümanda yapılan değişiklik (bölüm, sürüm) |
+|---|---|---|---|
 
 ---
 

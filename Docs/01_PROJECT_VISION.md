@@ -5,6 +5,8 @@
 > **Aşama:** 1 — Product Discovery · **Rol:** Product Manager / Discovery Facilitator
 > **Traceability zorunlu:** Hayır (kök doküman)
 > **Ne zaman `✓ Tamamlandı`:** Doküman Tamamlama Protokolü (00 §C.4) + kalite döngüsü (00 §C.5) geçildiğinde.
+> **Kural ayrıntısı burada yaşamaz:** vizyon bir kurala dayandığında (ör. bir istisnanın koşulları, bir ölçünün okunma kuralı) ayrıntıyı kopyalamaz, `02`'deki kurala bölüm numarasıyla işaret eder — kopyalanan ayrıntı iki dokümanı birlikte büyütür ve cross-review bulgularının çoğunu doğurur.
+> **Açık kararlar:** bu doküman açık karar bölümü taşımaz — açık detay `PRODUCT_DISCOVERY_STATUS.md` §4'te gözlemlenebilir bir kapıyla kalır; sonraki dokümana bırakılan talimat o dokümanın park bloğuna yazılır.
 
 ---
 

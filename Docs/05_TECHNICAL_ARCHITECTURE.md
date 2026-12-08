@@ -14,6 +14,32 @@
 - **Ama sonrasını da düşün.** Sonradan düzeltilmesi çok pahalı olan konular (olay kaybı, denetim izi eksikliği, eşzamanlılık) baştan doğru kurulur. "MVP olarak düşünme, sonrası için de düşün" bu iki maddenin dengesidir.
 - **Kısıtları erken söyle.** Maliyet, ekip yetkinliği ve review edilebilirlik mimariyi doğrudan belirler. Geç açıklanan bir kısıt alınmış kararları geri aldırır.
 - **Her kararın gerekçesi yazılır.** Gerekçesiz karar, altı ay sonra tartışılamaz.
+- **Güvence cümlesi mekanizmasıyla yazılır.** "Kaybolmaz", "tek işlenir", "silinemez", "en geç bir dakika" gibi bir cümle onu sağlayan bileşen, ayar, sıra ve arıza hâliyle birlikte yazılır; sağlanmayan kısım kalan risk olarak adıyla yazılır.
+
+### 0.1 Kısıtlar
+
+> **Ne yazılır:** Açılışta, workshop'un ilk konusundan **önce** çok kritik soru olarak sorulan kısıtların cevapları — maliyet tavanı, barındırma biçimi, kurulumu ve arızayı üstlenecek kişinin yetkinliği, yığın tercihi, review edilebilirlik. Her mimari karar bu tabloya karşı okunur.
+
+| # | Kısıt | Değer | Kaynak karar | Etkilediği kararlar |
+|---|---|---|---|---|
+
+---
+
+## Başlık notu
+
+> **Yazım konvansiyonları** (ayrıntıdan önce, yazım turunun ilk oturumunda): satır ve karar kimliği, atıf biçimi (önsüz `§`'in hangi dokümanı gösterdiği), terimler.
+>
+> **Açık kararlar:** bu doküman açık karar bölümü taşımaz — açık detay `PRODUCT_DISCOVERY_STATUS.md` §4'te gözlemlenebilir bir kapıyla kalır; sonraki dokümana bırakılan talimat o dokümanın park bloğuna yazılır.
+>
+> **Önceki aşamalardan park edilen girdiler:** önceki aşamaların bu dokümana bıraktığı talimatlar, kaynak karar numaralarıyla (`checklists/document-stage.md` §3).
+>
+> | Kaynak kararlar | Talimat | Karşılandığı yer |
+> |---|---|---|
+>
+> **Üst dokümanlara geri besleme:** workshop'ta ve yazımda alınıp üst dokümanlara (`01`–`04`, `10`) dönen kararlar. Düzeltme üst dokümana aynı PR'da sürüm artışıyla yazılır; terim taraması paragrafı tablonun altında durur.
+>
+> | # | Karar | Üst doküman ve bölüm | Sürüm |
+> |---|---|---|---|
 
 ---
 
@@ -22,6 +48,9 @@
 > **Ne yazılır:** Bileşen diyagramı ve her bileşenin tek cümlelik sorumluluğu.
 
 ## 2. Teknoloji kararları
+
+> **"#" sütunu** mimari karar kimliği taşır (ör. `MK-nn`); aynı karar §12'de **aynı kimlikle** özetlenir. Kimlik ailesi repoda betikle taranarak seçilir.
+> **Kütüphane düzeyi seçimler** burada yapılmaz: hangi seçimin Kodlama Kılavuzu'na bırakıldığı burada yazılır, seçimin kendisi `09`'un kütüphaneler tablosunda yaşar.
 
 | # | Alan | Seçim | Alternatifler | Gerekçe |
 |---|---|---|---|---|
@@ -63,7 +92,7 @@
 ## 8. Ortamlar ve deployment
 
 > **Ne yazılır:** Ortam yapısı, konteynerleştirme, dal stratejisi, CI/CD hattı, konfigürasyon yönetimi.
-> **Not:** Dal stratejisi burada `.claude/INSTRUCTIONS.md §3.2` ile **birebir aynı** yazılmalıdır; iki farklı yerde iki farklı strateji en sık görülen çelişkidir.
+> **Not:** Dal stratejisi burada yeniden yazılmaz — `.claude/INSTRUCTIONS.md §3.2`'ye **işaret edilir**; burada yalnız o kuralın mimariye etkisi yazılır. Kural ayrıntısı kopyalanınca iki yerde iki farklı strateji doğar — en sık görülen çelişki budur.
 
 ## 9. Gözlemlenebilirlik
 
@@ -78,6 +107,8 @@
 > **Ne yazılır:** MVP'de bilinçli olarak tekil bırakılan bileşenler ve büyüme yolu. "Büyüdüğünde X'e geçilir" ifadeleri gerçekçi olmalı.
 
 ## 12. Kararların özeti
+
+> **"#" sütunu** §2'deki kimliği taşır. Gerekçe hücresi maddeyi değiştiren her karar kaydı satırını anar — karar kaydı arşivlenince gerekçenin evi bu hücredir.
 
 | # | Karar | Tarih | Gerekçe | Geri alınabilir mi |
 |---|---|---|---|---|
