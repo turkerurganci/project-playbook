@@ -17,6 +17,8 @@ COMMIT_MSG_FILE="$1"
 [ -n "$COMMIT_MSG_FILE" ] && [ -f "$COMMIT_MSG_FILE" ] || exit 0
 
 HOOK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Branch settings are read from hooks.config only (see pre-push).
+unset PB_PROTECTED_BRANCHES PB_TASK_BRANCH_PREFIX
 # shellcheck disable=SC1091
 [ -f "$HOOK_DIR/hooks.config" ] && . "$HOOK_DIR/hooks.config"
 

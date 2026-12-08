@@ -11,7 +11,7 @@
 | Önek | Ne zaman |
 |---|---|
 | `[direct-push]` | Korunan dala direct push bypass'ı (`PB_ALLOW_DIRECT_PUSH=1`, pre-push Layer 1) |
-| `[ci-failure]` | Dalın son CI run'ı başarısızken push bypass'ı (`PB_ALLOW_DIRECT_PUSH=1`, pre-push Layer 2) |
+| `[ci-failure]` | Dalın son CI run'ı başarısızken push bypass'ı (`PB_ALLOW_DIRECT_PUSH=1`, pre-push Layer 2). Kırık commit'in üstüne düzeltme commit'i ekleyen push bypass **gerektirmez** (Layer 2 uyarıyla geçirir); bu etiket yalnız aynı commit'i ya da kırık commit'in soyundan gelmeyen geçmişi push etmek içindir. |
 | `[bundled-pr]` | Dal izolasyon bypass'ı (`PB_ALLOW_BUNDLED=1`, commit-msg veya pre-push Layer 3). Ayrıca: bir task'ın PR'ı açılmadan başka bir PR'a gömülmesi (bitiş kapısı ihlali) de bu etiketi alır. |
 | `[secret]` | Sır guard'ı bypass'ı (`PB_ALLOW_SECRET=1`, pre-commit). **Diğerlerinden farklıdır:** yanlış pozitifse desen daraltılır; gerçek sır commit'lendiyse olay **geri alınamaz** — değer döndürülür, geçmiş temizliği yeterli değildir. |
 | `[skip-guard]` | CI guard job bypass'ı (commit mesajında `[skip-guard]`) — hook değil, CI tarafı |
@@ -28,6 +28,7 @@
 
 ## Log
 
+> Şablon bu tabloyu **boş** getirir. Kurulumda burada satır varsa playbook'un kendi deposundan kalmıştır ve bu projede olmamış bir bypass'ı bildirir: silinir. İlk push'u bypass'sız yapmak için hook'lar ilk push'tan sonra kurulur; CI guard'ı ilk commit'te `[skip-guard]` ile geçilir (`ci.yml` "0. Guard").
+
 | Tarih | Kullanıcı | Dal | Commit | Sebep |
 |---|---|---|---|---|
-| 2026-08-01 20:03 UTC | Türker urgancı | main | `0c6213f` | **[direct-push]** ilk yayin — remote bootstrap; main'in uzakta karsiligi yok, PR akisi henuz mumkun degil  |
