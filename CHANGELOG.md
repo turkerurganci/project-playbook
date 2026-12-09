@@ -9,6 +9,13 @@ Bu template kendi sürümünü taşır. Yeni projelerdeki öğrenimler buraya ge
 
 ---
 
+## v2.0.1 — 2026-12-09
+
+- **Light sürüme işaret** (`00 §A.2`, README): daha az duraklı akış bu template'in bir modu değil, ayrı bir repodur — Project Playbook Light v1.0.0, bu template'in v2.0.0'ından çıkarıldı. Hangisinin kullanılacağı proje sahibinin tercihidir; bu template'te "hafif mod" yine yoktur.
+- `actions/checkout` v4 → v7 (Dependabot, #6).
+
+---
+
 ## v2.0.0 — 2026-12-08
 
 **Kaynak: Shopfolio referans projesi.** Playbook v1.1.0'dan kurulan proje doküman döneminin on aşamasını ve implementation fazlarını bu template'le yürüttü; `PLAYBOOK_FEEDBACK.md` kaydında 280 satır birikti; yönetici düzeninin aday listesindeki maddeler de eklendi. Satırlar 142 derse birleştirildi, proje sahibi her derse karar verdi ve karar listesi altı tur bağımsız doğrulamadan geçti. **139 ders** bu sürüme işlendi, on bir temada. Üç ders gitmedi: biri eskidi (sahibin açtığı mod ve yetkilerin yalnız o aşamada geçerli olması; sonraki bir kararla modlar kalıcı oldu), ikisini proje sahibi göndermemeyi seçti (yük altında tam entegrasyon koşusunu işçiden çıkarma; arka planda anormal durum bildiren bekçi). Ölçülmeden kalan iki deneme (devam işçisine hazır ön paket; biçim denetimini yalnız değişen dosyada koşma) de gitmedi. Proje adı, kişi adı, karar ve task numaraları, makine yolları ve tarihli anlatılar şablona girmedi; "neden" bilgisi genel gerekçe cümlesiyle yazıldı. Kaynak izi yalnız bu girdidedir.

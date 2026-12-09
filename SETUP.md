@@ -1,6 +1,6 @@
 # SETUP — 0. Gün Kurulum Checklist'i
 
-**Playbook sürümü:** v2.0.0 · **Son güncelleme:** 2026-12-08
+**Playbook sürümü:** v2.0.1 · **Son güncelleme:** 2026-12-09
 
 > Bu template "Use this template" ile klonlandıktan sonra **bir kez** işletilir.
 > Doldurulan her parametre kalıcıdır; değiştirilmesi rejim değişikliğidir ve proje sahibi onayı gerektirir (GUARDRAILS §2).

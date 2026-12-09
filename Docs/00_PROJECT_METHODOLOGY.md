@@ -1,6 +1,6 @@
 # Project Playbook — Metodoloji
 
-**Versiyon: v2.0.0** | **Bağımlılıklar:** Yok (kök doküman) | **Son güncelleme:** 2026-12-08
+**Versiyon: v2.0.1** | **Bağımlılıklar:** Yok (kök doküman) | **Son güncelleme:** 2026-12-09
 
 > Bu doküman bir yazılım projesini **fikirden çalışan MVP'ye** taşıyan yöntemin tamamıdır:
 > doküman üretimi, implementasyon, doğrulama, borç kapatma ve kapanış.
@@ -23,7 +23,7 @@ Bu playbook'un tamamı bu iki moda karşı kurulmuş **kapılar** ve **kayıtlar
 
 Küçük bir projede bir doküman bir sayfa olabilir — **ama yazılır**, traceability matrisi kurulur, audit'i yapılır, gate'inden geçer. Ölçek bağımsızlığı **adım atlayarak** değil, adımları **teknoloji ve domain'den arındırarak** sağlanır.
 
-S/M/L "hafif mod" yoktur. Tam zincir her zaman.
+S/M/L "hafif mod" yoktur. Tam zincir her zaman. Daha az duraklı sürüm bu playbook'un bir modu değil, ayrı bir repodur (Project Playbook Light); hangisinin kullanılacağı proje sahibinin tercihidir.
 
 ### A.3 Süreç tıkanmasına izin verme
 
@@ -872,4 +872,4 @@ Bu playbook'un doküman döneminin baştan sona işletildiği referans projede h
 
 ---
 
-*Project Playbook — Metodoloji v2.0.0*
+*Project Playbook — Metodoloji v2.0.1*
