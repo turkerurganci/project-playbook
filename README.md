@@ -2,7 +2,7 @@
 
 **Fikirden çalışan MVP'ye, bir AI ajanıyla.** Uygulama- ve teknoloji-bağımsız bir GitHub template.
 
-**Sürüm:** v2.0.0 (2026-12-08) · **Doküman dili:** Türkçe · **Kod dili:** İngilizce
+**Sürüm:** v2.0.1 (2026-12-09) · **Doküman dili:** Türkçe · **Kod dili:** İngilizce
 
 ---
 
@@ -29,7 +29,7 @@ Playbook'un tamamı bu iki moda karşı kurulmuş kapılar ve kayıtlardan ibare
 
 > **Kapsam esner, kapı esnemez.**
 
-Küçük bir projede bir doküman bir sayfa olabilir — ama yazılır, izlenebilirlik matrisi kurulur, audit'i yapılır, gate'inden geçer. S/M/L "hafif mod" yoktur; ölçek bağımsızlığı adım atlayarak değil, adımları teknoloji ve domain'den arındırarak sağlanır.
+Küçük bir projede bir doküman bir sayfa olabilir — ama yazılır, izlenebilirlik matrisi kurulur, audit'i yapılır, gate'inden geçer. S/M/L "hafif mod" yoktur; ölçek bağımsızlığı adım atlayarak değil, adımları teknoloji ve domain'den arındırarak sağlanır. Daha az duraklı bir sürüm, **Project Playbook Light**, bu template'in bir modu değil, ayrı bir repodur; hangisinin kullanılacağı proje sahibinin tercihidir.
 
 ---
 
