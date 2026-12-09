@@ -42,7 +42,7 @@ jobs:
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 1 }
       - name: Check for PR merge reference
         run: |
@@ -63,7 +63,7 @@ jobs:
     name: 1. Lint
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # SETUP.md §4: dil/runtime kurulum adimlarini buraya ekleyin.
       - run: bash .github/ci-run.sh LINT_CMD "1. Lint"
 
@@ -72,7 +72,7 @@ jobs:
     needs: [lint]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: bash .github/ci-run.sh BUILD_CMD "2. Build"
 
   unit-test:
@@ -80,7 +80,7 @@ jobs:
     needs: [build]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: bash .github/ci-run.sh UNIT_TEST_CMD "3. Unit test"
 
   integration-test:
@@ -88,7 +88,7 @@ jobs:
     needs: [build]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: bash .github/ci-run.sh INTEGRATION_TEST_CMD "4. Integration test"
 
   contract-test:
@@ -96,7 +96,7 @@ jobs:
     needs: [build]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: bash .github/ci-run.sh CONTRACT_TEST_CMD "5. Contract test"
 
   migration-dry-run:
@@ -104,7 +104,7 @@ jobs:
     needs: [build]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: bash .github/ci-run.sh MIGRATION_DRYRUN_CMD "6. Migration dry-run"
 
   package-build:
@@ -112,7 +112,7 @@ jobs:
     needs: [build]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: bash .github/ci-run.sh PACKAGE_BUILD_CMD "7. Paketleme"
 
   # --------------------------------------------------------------------------
@@ -131,7 +131,7 @@ jobs:
     runs-on: ubuntu-24.04
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: bash .github/ci-run.sh E2E_CMD "8. E2E"
 
   # --------------------------------------------------------------------------
@@ -149,7 +149,7 @@ jobs:
     needs: [build]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: bash .github/ci-run.sh E2E_MAIN_CMD "8. E2E ana akis"
 
   # --------------------------------------------------------------------------
